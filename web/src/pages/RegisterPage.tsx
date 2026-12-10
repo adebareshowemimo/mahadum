@@ -549,7 +549,7 @@ export function RegisterPage() {
                 <option value="">Choose a language (optional)</option>
                 {(config?.language_vote_options ?? VOTE_OPTIONS).map((language) => <option key={language} value={language}>{language}</option>)}
               </select>
-              <span className="mt-1 block text-xs font-normal text-muted">One vote per account. <a href="/vote" className="underline">See progress toward 10,000 sign-ups.</a></span>
+              <span className="mt-1 block text-xs font-normal text-muted">One choice per account. It counts after a paid 1-month subscription. <a href="/vote" className="underline">See vote progress.</a></span>
             </label>
             {languageVote === 'Other' && <Input label="Language name" value={otherLanguage} onChange={(e) => setOtherLanguage(e.target.value)} maxLength={60} error={fieldErrors.other_language} required />}
             {fieldErrors.language_vote && <Alert variant="danger">{fieldErrors.language_vote}</Alert>}

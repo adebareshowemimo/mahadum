@@ -8,6 +8,7 @@ use App\Models\Language;
 use App\Models\Course;
 use App\Models\PublicDocument;
 use App\Services\PublicSeo;
+use App\Services\LanguageVoteEligibility;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -111,9 +112,10 @@ class PublicContentController extends Controller
         return $this->page($document->path, 'public.guide', ['document' => $document, 'content' => $document->content ?? []], $schema, ['title' => $document->title, 'description' => $document->description]);
     }
 
-    public function vote(): Response
+    public function vote(LanguageVoteEligibility $eligibility): Response
     {
-        $counts = DB::table('language_votes')->join('users', 'users.id', '=', 'language_votes.user_id')->whereNotNull('users.email_verified_at')->select('language', DB::raw('COUNT(*) AS total'))->groupBy('language')->pluck('total', 'language');
+        $counts = $eligibility->validVotes()->select('votes.language', DB::raw('COUNT(*) AS total'))
+            ->groupBy('votes.language')->pluck('total', 'votes.language');
 
         return $this->page('/vote', 'public.vote', ['languages' => config('language-votes.languages'), 'counts' => $counts, 'target' => config('language-votes.target')]);
     }

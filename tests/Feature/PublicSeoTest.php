@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\Family;
 use App\Models\GuideFaq;
 use App\Models\GuideVideo;
 use App\Models\Language;
+use App\Models\Plan;
 use App\Models\PublicDocument;
+use App\Models\Subscription;
 use App\Models\User;
+use App\Services\LanguageVoteEligibility;
 use App\Services\SignupDiscovery;
 use Database\Seeders\GuideLibrarySeeder;
 use Database\Seeders\LanguageSeeder;
@@ -196,6 +200,10 @@ class PublicSeoTest extends TestCase
         $this->assertSame(1, DB::table('discovery_events')->where('name', 'first_lesson_completed')->count());
         $this->get('/vote')->assertOk()->assertDontSee('1 of 10,000 votes');
         DB::table('users')->where('id', $id)->update(['email_verified_at' => now()]);
+        $this->get('/vote')->assertOk()->assertDontSee('1 of 10,000 votes');
+        $plan = Plan::create(['code' => 'vote-monthly', 'name' => 'Monthly', 'interval' => 'month', 'price_minor' => 1000]);
+        Subscription::create(['subscriber_type' => User::class, 'subscriber_id' => $id, 'plan_id' => $plan->id,
+            'method' => 'card', 'status' => 'active', 'started_at' => now(), 'initial_charge_minor' => 1000]);
         $this->get('/vote')->assertOk()->assertSee('1 of 10,000 votes');
     }
 
@@ -342,7 +350,7 @@ class PublicSeoTest extends TestCase
         $this->postJson('/api/v1/language-votes', ['language' => 'Invalid'])->assertUnprocessable();
         $this->postJson('/api/v1/language-votes', ['language' => 'Other', 'other_language' => '   '])->assertUnprocessable();
         $this->postJson('/api/v1/language-votes', ['language' => 'Benin'])->assertUnprocessable();
-        $this->postJson('/api/v1/language-votes', ['language' => 'Bini'])->assertCreated();
+        $this->postJson('/api/v1/language-votes', ['language' => 'Bini'])->assertCreated()->assertJsonPath('counted', false);
         $this->postJson('/api/v1/language-votes', ['language' => 'Tiv'])->assertConflict();
         $this->assertDatabaseCount('language_votes', 1);
     }
@@ -360,6 +368,9 @@ class PublicSeoTest extends TestCase
         (require database_path('migrations/2026_11_03_000005_rename_benin_votes_to_bini.php'))->up();
 
         $this->assertDatabaseHas('language_votes', ['user_id' => $user->id, 'language' => 'Bini']);
+        $plan = Plan::create(['code' => 'bini-monthly', 'name' => 'Monthly', 'interval' => 'month', 'price_minor' => 1000]);
+        Subscription::create(['subscriber_type' => User::class, 'subscriber_id' => $user->id, 'plan_id' => $plan->id,
+            'method' => 'card', 'status' => 'active', 'started_at' => now(), 'initial_charge_minor' => 1000]);
         $this->get('/vote')->assertOk()->assertSee('Choose Bini')->assertSee('1 of 10,000 votes')->assertDontSee('Choose Benin');
         $this->get('/languages')->assertOk()->assertSee('Bini')->assertDontSee('>Benin<');
         $this->getJson('/api/v1/config')->assertOk()->assertJsonFragment(['Bini']);
@@ -370,6 +381,57 @@ class PublicSeoTest extends TestCase
         $csv = $this->get('/api/v1/website/votes.csv')->assertOk()->streamedContent();
         $this->assertStringContainsString('Bini', $csv);
         $this->assertStringNotContainsString('Benin', $csv);
+    }
+
+    public function test_vote_tally_report_and_export_use_confirmed_monthly_payments(): void
+    {
+        $this->seedRbac();
+        $monthly = Plan::create(['code' => 'valid-vote-month', 'name' => 'Monthly', 'interval' => 'month', 'price_minor' => 3000]);
+        $yearly = Plan::create(['code' => 'invalid-vote-year', 'name' => 'Yearly', 'interval' => 'year', 'price_minor' => 20000]);
+        $voters = [];
+        foreach (['pending', 'free', 'yearly', 'paid', 'family', 'airtime'] as $kind) {
+            $voters[$kind] = User::factory()->create(['email_verified_at' => now()]);
+            DB::table('language_votes')->insert(['user_id' => $voters[$kind]->id, 'language' => 'Tiv',
+                'created_at' => now(), 'updated_at' => now()]);
+        }
+        $pending = Subscription::create(['subscriber_type' => User::class, 'subscriber_id' => $voters['pending']->id,
+            'plan_id' => $monthly->id, 'method' => 'card', 'status' => 'pending', 'initial_charge_minor' => 3000]);
+        Subscription::create(['subscriber_type' => User::class, 'subscriber_id' => $voters['free']->id,
+            'plan_id' => $monthly->id, 'method' => 'card', 'status' => 'active', 'started_at' => now(), 'initial_charge_minor' => 0]);
+        Subscription::create(['subscriber_type' => User::class, 'subscriber_id' => $voters['yearly']->id,
+            'plan_id' => $yearly->id, 'method' => 'card', 'status' => 'active', 'started_at' => now(), 'initial_charge_minor' => 20000]);
+        $paid = Subscription::create(['subscriber_type' => User::class, 'subscriber_id' => $voters['paid']->id,
+            'plan_id' => $monthly->id, 'method' => 'card', 'status' => 'active', 'started_at' => now(), 'initial_charge_minor' => 3000]);
+        $family = Family::create(['owner_user_id' => $voters['family']->id, 'name' => 'Voter family']);
+        Subscription::create(['subscriber_type' => Family::class, 'subscriber_id' => $family->id,
+            'plan_id' => $monthly->id, 'method' => 'card', 'status' => 'active', 'started_at' => now(), 'initial_charge_minor' => 3000]);
+        $airtime = Subscription::create(['subscriber_type' => User::class, 'subscriber_id' => $voters['airtime']->id,
+            'plan_id' => $monthly->id, 'method' => 'airtime', 'status' => 'active', 'started_at' => now()]);
+        $telco = $airtime->telco()->create(['msisdn' => '08031234567', 'operator' => 'mtn', 'daily_amount_minor' => 100, 'state' => 'active']);
+        $telco->attempts()->create(['amount_minor' => 2900, 'result' => 'success', 'attempted_at' => now()]);
+
+        $eligibility = app(LanguageVoteEligibility::class);
+        $this->assertSame(2, $eligibility->validVotes()->count());
+        $this->assertFalse($eligibility->hasValidVote($voters['pending']->id));
+        $this->assertFalse($eligibility->hasValidVote($voters['airtime']->id));
+        $this->get('/vote')->assertOk()->assertSee('2 of 10,000 votes')->assertSee('1 Valid Vote = 1 Account Sign-Up + 1-Month Subscription.');
+        $admin = $this->userWithRole('super_admin');
+        $this->actingAsUser($admin);
+        $this->getJson('/api/v1/website/reports')->assertOk()->assertJsonPath('data.votes.0.total', 2);
+        $this->assertStringContainsString('Tiv,,2', $this->get('/api/v1/website/votes.csv')->assertOk()->streamedContent());
+
+        $telco->attempts()->create(['amount_minor' => 100, 'result' => 'success', 'attempted_at' => now()]);
+        $this->assertSame(3, $eligibility->validVotes()->count());
+        $paid->update(['status' => 'refunded']);
+        $this->assertSame(2, $eligibility->validVotes()->count());
+        $pending->update(['status' => 'active', 'started_at' => now()]);
+        $this->assertSame(3, $eligibility->validVotes()->count());
+
+        $buyer = User::factory()->create(['email_verified_at' => now()]);
+        Subscription::create(['subscriber_type' => User::class, 'subscriber_id' => $buyer->id,
+            'plan_id' => $monthly->id, 'method' => 'card', 'status' => 'active', 'started_at' => now(), 'initial_charge_minor' => 3000]);
+        $this->actingAsUser($buyer);
+        $this->postJson('/api/v1/language-votes', ['language' => 'Bini'])->assertCreated()->assertJsonPath('counted', true);
     }
 
     public function test_test_vote_cleanup_requires_exact_vote_and_account_and_preview_does_not_delete(): void

@@ -39,7 +39,7 @@ describe('public vote interactions', () => {
     expect(document.querySelector('[data-language="Bini"]')).toBeVisible()
   })
 
-  it('sorts by verified votes without losing the current filter', () => {
+  it('sorts by valid votes without losing the current filter', () => {
     fireEvent.change(element('vote-sort'), { target: { value: 'votes' } })
     expect(document.querySelector('#vote-grid > article')?.getAttribute('data-language')).toBe('Tiv')
     fireEvent.input(element('language-search'), { target: { value: 'Bini' } })
@@ -65,10 +65,21 @@ describe('public vote interactions', () => {
     element('vote-confirm').click()
     element('vote-confirm').click()
     expect(fetch).toHaveBeenCalledTimes(1)
-    finish({ ok: true, json: async () => ({ message: 'Counted' }) } as Response)
-    await waitFor(() => expect(element('vote-feedback-text')).toHaveTextContent('vote for Tiv has been counted'))
+    finish({ ok: true, json: async () => ({ message: 'Your vote has been counted.', counted: true }) } as Response)
+    await waitFor(() => expect(element('vote-feedback-text')).toHaveTextContent('Your vote has been counted.'))
     expect(element('vote-total-count')).toHaveTextContent('8')
     expect(document.querySelector('[data-language="Tiv"] .vote-count')).toHaveTextContent('6 of 10,000')
+    expect(document.querySelector('[data-vote="Bini"]')).toBeDisabled()
+  })
+
+  it('saves an unpaid choice without increasing the valid vote tally', async () => {
+    localStorage.setItem('mahadum.token', 'test-token')
+    vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({ message: 'Your choice is saved. It will count after payment.', counted: false }) } as Response)
+    choose('Tiv'); element('vote-confirm').click()
+    await waitFor(() => expect(element('vote-feedback-text')).toHaveTextContent('Your choice is saved.'))
+    expect(element('vote-total-count')).toHaveTextContent('7')
+    expect(document.querySelector('[data-language="Tiv"] .vote-count')).toHaveTextContent('5 of 10,000')
+    expect(document.querySelector('[data-vote="Tiv"]')).toHaveTextContent('Your choice is saved')
     expect(document.querySelector('[data-vote="Bini"]')).toBeDisabled()
   })
 

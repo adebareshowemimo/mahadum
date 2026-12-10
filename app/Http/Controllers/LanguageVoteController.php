@@ -6,10 +6,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Services\LanguageVoteEligibility;
 
 class LanguageVoteController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, LanguageVoteEligibility $eligibility): JsonResponse
     {
         $data = $request->validate([
             'language' => ['required', Rule::in(config('language-votes.languages'))],
@@ -23,6 +24,11 @@ class LanguageVoteController extends Controller
         ]);
         abort_unless($inserted > 0, 409, 'Your language vote has already been recorded. Each account gets one vote.');
 
-        return response()->json(['message' => 'Your vote has been counted. Thank you!'], 201);
+        $counted = $eligibility->hasValidVote($request->user()->id);
+
+        return response()->json([
+            'message' => $counted ? 'Your vote has been counted. Thank you!' : 'Your choice is saved. It will count after a paid 1-month subscription is confirmed.',
+            'counted' => $counted,
+        ], 201);
     }
 }

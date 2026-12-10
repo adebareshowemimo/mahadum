@@ -105,7 +105,7 @@ class WebsiteEditorController extends Controller
     public function reports(Request $request): JsonResponse
     {
         abort_unless($request->user()?->hasRole('super_admin'), 403);
-        $votes = DB::table('language_votes')->select('language', 'other_language', DB::raw('COUNT(*) as total'))->groupBy('language', 'other_language')->orderBy('language')->get();
+        $votes = app(\App\Services\LanguageVoteEligibility::class)->totals();
         $sources = DB::table('discovery_events')->join('users', 'users.id', '=', 'discovery_events.user_id')
             ->select('users.utm_source', 'users.utm_medium', 'users.utm_campaign', 'discovery_events.name', DB::raw('COUNT(*) as total'))
             ->groupBy('users.utm_source', 'users.utm_medium', 'users.utm_campaign', 'discovery_events.name')->get();
@@ -120,7 +120,7 @@ class WebsiteEditorController extends Controller
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, ['Language', 'Other language', 'Votes'], escape: '');
-            foreach (DB::table('language_votes')->select('language', 'other_language', DB::raw('COUNT(*) as total'))->groupBy('language', 'other_language')->orderBy('language')->get() as $row) {
+            foreach (app(\App\Services\LanguageVoteEligibility::class)->totals() as $row) {
                 $other = (string) $row->other_language;
                 if (preg_match('/^[=+@\-\t\r]/', $other)) {
                     $other = "'".$other;
