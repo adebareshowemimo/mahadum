@@ -6,6 +6,7 @@ use App\Models\FutureLanguagePurchase;
 use App\Models\LearnerProfile;
 use App\Services\Billing\PaymentService;
 use App\Services\LanguageVoteEligibility;
+use App\Services\Learning\LessonAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\MakesContent;
@@ -83,5 +84,25 @@ class FutureLanguagePurchaseTest extends TestCase
         $this->actingAsUser($minor);
         $this->postJson('/api/v1/future-languages/bini/checkout')->assertForbidden();
         $this->getJson('/api/v1/website/future-language-purchases')->assertForbidden();
+    }
+
+    public function test_paid_month_unlocks_only_the_chosen_language_after_launch(): void
+    {
+        $this->seedRbac();
+        $parent = $this->actingAsUser($this->userWithRole('parent'));
+        $learner = $this->parentWithChild($parent);
+        $lesson = $this->publishedLesson();
+        $lesson->courseLevel->update(['is_free' => false]);
+        $lesson->courseLevel->course->language->update(['name' => 'Bini', 'code' => 'bin']);
+        $purchase = FutureLanguagePurchase::create(['user_id' => $parent->id, 'language' => 'Bini',
+            'amount_minor' => 500000, 'currency' => 'NGN', 'provider' => 'paystack',
+            'reference' => 'future_access', 'status' => 'paid', 'paid_at' => now(),
+            'access_starts_at' => now()->subDay(), 'access_ends_at' => now()->addDay()]);
+        $this->assertTrue(app(LessonAccess::class)->content($learner, $lesson)['allowed']);
+        $purchase->update(['access_ends_at' => now()->subSecond()]);
+        $this->assertFalse(app(LessonAccess::class)->content($learner, $lesson)['allowed']);
+        $purchase->update(['access_ends_at' => now()->addDay()]);
+        $lesson->courseLevel->course->language->update(['is_active' => false]);
+        $this->assertFalse(app(LessonAccess::class)->content($learner, $lesson)['allowed']);
     }
 }
