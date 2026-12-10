@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * "How is my content performing — and earning" for the content_owner role.
  *
- * MAHADUM.360 sells platform subscriptions, not individual courses, so no
+ * Mahadum360 sells platform subscriptions, not individual courses, so no
  * per-course purchase record exists. Rather than report nothing, revenue is
  * **attributed**: each subscriber's plan price is split evenly across the
  * distinct courses their learners are enrolled in platform-wide, and each

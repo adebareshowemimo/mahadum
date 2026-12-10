@@ -56,7 +56,7 @@ class ShowcaseCourseSeeder extends Seeder
         $course = Course::create([
             'language_id' => $language->id,
             'title' => self::TITLE,
-            'description' => 'A demonstration course containing a sample of every lesson activity type available on MAHADUM.360 — video, speaking, flashcards, games, a full quiz, and a parent-reviewed assignment.',
+            'description' => 'A demonstration course containing a sample of every lesson activity type available on Mahadum360 — video, speaking, flashcards, games, a full quiz, and a parent-reviewed assignment.',
             'level_band' => 'A1',
             'owner_user_id' => $owner?->id,
             'status' => 'published',

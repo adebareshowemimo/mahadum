@@ -30,7 +30,7 @@ class SubscriptionActivated extends Notification implements SendsPush, SendsSms,
         $amount = number_format(($plan->price_minor ?? 0) / 100, 2);
 
         $default = (new MailMessage)
-            ->subject('Your Mahadum.360 subscription is active')
+            ->subject('Your Mahadum360 subscription is active')
             ->greeting('Thank you!')
             ->line("Your {$plan->name} plan is now active.")
             ->line("Amount: ₦{$amount}")
@@ -48,7 +48,7 @@ class SubscriptionActivated extends Notification implements SendsPush, SendsSms,
     {
         $amount = number_format(($this->subscription->plan->price_minor ?? 0) / 100, 2);
 
-        return "Mahadum.360: your {$this->subscription->plan->name} plan is active. Amount ₦{$amount}.";
+        return "Mahadum360: your {$this->subscription->plan->name} plan is active. Amount ₦{$amount}.";
     }
 
     /**

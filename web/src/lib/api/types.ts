@@ -1,4 +1,4 @@
-// Shared shapes for the Mahadum.360 API. These mirror the Laravel API resources
+// Shared shapes for the Mahadum360 API. These mirror the Laravel API resources
 // (UserResource, FamilyResource, MeController) — keep them in sync with the backend.
 
 import type { SignupDiscoveryInput } from '@/lib/seo/discovery'

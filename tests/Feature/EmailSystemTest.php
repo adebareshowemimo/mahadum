@@ -87,7 +87,7 @@ class EmailSystemTest extends TestCase
         $html = (string) app(Markdown::class)->render('notifications::email', $message->data());
 
         // Brand identity from the one global "Gilded Adire" theme.
-        $this->assertStringContainsString('MAHADUM.360', $html);
+        $this->assertStringContainsString('Mahadum360', $html);
         $this->assertStringContainsString('Learn the language', $html);
         $this->assertStringContainsString('#c7952b', strtolower($html)); // gold accent inlined
     }
@@ -219,7 +219,7 @@ class EmailSystemTest extends TestCase
         $this->artisan('mail:preview', ['--out' => $out])->assertSuccessful();
 
         $this->assertFileExists($out);
-        $this->assertStringContainsString('MAHADUM.360', File::get($out));
+        $this->assertStringContainsString('Mahadum360', File::get($out));
 
         File::delete($out);
     }

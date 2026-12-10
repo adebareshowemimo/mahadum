@@ -231,7 +231,7 @@ export function AccessibilityPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <p className="font-display text-xl font-extrabold text-[#ffb277]">Access is part of quality</p>
           <h1 className="mt-4 max-w-[13ch] font-display text-[clamp(3rem,6vw,5.5rem)] font-extrabold leading-[0.98] tracking-[-0.035em]">{websiteCopy('heading', "Learning should work for more people, in more situations.")}</h1>
-          <p data-public-intro="true" className="mt-6 max-w-3xl text-lg leading-relaxed text-white/80 sm:text-xl">{websiteCopy('intro', "We design MAHADUM.360 for keyboard access, readable contrast, meaningful structure, reduced motion and connections that are not always fast.")}</p>
+          <p data-public-intro="true" className="mt-6 max-w-3xl text-lg leading-relaxed text-white/80 sm:text-xl">{websiteCopy('intro', "We design Mahadum360 for keyboard access, readable contrast, meaningful structure, reduced motion and connections that are not always fast.")}</p>
         </div>
       </section>
 

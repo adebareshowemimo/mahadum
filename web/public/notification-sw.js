@@ -1,6 +1,6 @@
 self.addEventListener('push', (event) => {
   event.waitUntil(
-    self.registration.showNotification('MAHADUM.360', {
+    self.registration.showNotification('Mahadum360', {
       body: 'You have a new update.',
       tag: 'mahadum-update',
       data: { url: '/notifications' },

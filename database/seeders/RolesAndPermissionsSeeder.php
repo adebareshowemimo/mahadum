@@ -9,7 +9,7 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Mahadum.360 — roles & granular permissions.
+ * Mahadum360 — roles & granular permissions.
  *
  * Permissions are grouped by the *aspect of the platform* they govern (content,
  * billing, schools, finance/payouts, referrals, users, analytics, system).

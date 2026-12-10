@@ -56,7 +56,7 @@ class SchoolReferralController extends Controller
             'code' => $code->code,
             'status' => $code->status,
             'share_url' => rtrim(config('app.url'), '/').'/r/'.$code->code,
-            'share_text' => "Join {$organization->name} on Mahadum.360 with our school code {$code->code}.",
+            'share_text' => "Join {$organization->name} on Mahadum360 with our school code {$code->code}.",
             'referrals' => $referralsByStatus,
             'commissions' => $commissions,
             'available_minor' => max(0, $clearedMinor - $committedMinor),

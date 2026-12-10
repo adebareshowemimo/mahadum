@@ -255,7 +255,7 @@ class StoriesTriviaSampleSeeder extends Seeder
   <circle cx="90" cy="135" r="3" fill="#fff5cb"/><circle cx="495" cy="100" r="4" fill="#fff5cb"/><circle cx="510" cy="320" r="3" fill="#fff5cb"/>
   {$motif}
   <rect y="450" width="600" height="350" fill="#19213d" opacity=".7"/>
-  <text x="300" y="475" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="4" fill="#ffe5a0">MAHADUM360 STORIES</text>
+  <text x="300" y="475" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="4" fill="#ffe5a0">Mahadum360 STORIES</text>
   {$titleLines}
   <text x="300" y="740" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" fill="#f7e8ca">SAMPLE · YORUBA</text>
 </svg>

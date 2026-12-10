@@ -24,7 +24,7 @@ export function ClassInvitationPage() {
     <main className="grid min-h-dvh place-items-center bg-surface-muted px-4 py-10">
       <Card className="w-full max-w-xl">
         <CardBody className="flex flex-col gap-5 p-6 sm:p-8">
-          <Link to="/" className="font-display text-xl font-bold text-foreground">MAHADUM.360</Link>
+          <Link to="/" className="font-display text-xl font-bold text-foreground">Mahadum360</Link>
           {invitation.isLoading || status === 'loading' ? <Skeleton className="h-48" /> : invitation.isError || !invitation.data ? (
             <Alert variant="danger">This invitation link is invalid or no longer available.</Alert>
           ) : (

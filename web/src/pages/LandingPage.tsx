@@ -14,7 +14,7 @@ import { LANDING_LANGUAGES } from '@/components/landing/languages'
  * Marketing landing page.
  *
  * Positioning, in one line: competitors sell *aspiration* (a language you never
- * had); MAHADUM.360 sells *restoration* (a language that was slipping away).
+ * had); Mahadum360 sells *restoration* (a language that was slipping away).
  * Everything here serves that, plus the two things no competitor in this
  * category offers — a parent who participates rather than just pays, and a
  * school product at all.
@@ -524,7 +524,7 @@ function SchoolsSection() {
               to find teachers, a curriculum and materials on their own.
             </p>
             <p className="mt-4 text-lg font-medium leading-relaxed text-navy-700">
-              MAHADUM.360 gives a school a structured curriculum across four languages,
+              Mahadum360 gives a school a structured curriculum across four languages,
               rosters imported from a spreadsheet, and per-student progress a head teacher
               can actually inspect — without hiring a specialist for every language.
             </p>

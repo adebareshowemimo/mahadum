@@ -25,7 +25,7 @@
 <body>
     <div class="header">
         <table style="width:100%"><tr>
-            <td class="brand">Mahadum.360</td>
+            <td class="brand">Mahadum360</td>
             <td class="right doc-title">{{ ucfirst($invoice->type) }} Invoice</td>
         </tr></table>
     </div>
@@ -63,7 +63,7 @@
             @empty
             {{-- Pre-itemization invoices have no stored lines --}}
             <tr>
-                <td>{{ ucfirst($invoice->type) }} — Mahadum.360 school licence</td>
+                <td>{{ ucfirst($invoice->type) }} — Mahadum360 school licence</td>
                 <td class="right">&#8358;{{ number_format($invoice->amount_minor / 100, 2) }}</td>
             </tr>
             @endforelse
@@ -75,7 +75,7 @@
     </table>
 
     <div class="footer">
-        Mahadum.360 · Generated {{ now()->format('d M Y H:i') }} · This is a computer-generated document.
+        Mahadum360 · Generated {{ now()->format('d M Y H:i') }} · This is a computer-generated document.
     </div>
 </body>
 </html>

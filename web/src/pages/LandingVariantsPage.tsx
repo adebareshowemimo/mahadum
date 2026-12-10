@@ -90,7 +90,7 @@ const HERO_SLIDES = [
     mobileFocus: 'object-[54%_center]',
     eyebrow: 'For schools',
     headline: 'The policy says teach it. The materials never arrived.',
-    body: 'MAHADUM.360 gives a school a structured curriculum across four languages, rosters imported from a spreadsheet, and per-student progress a head teacher can actually inspect.',
+    body: 'Mahadum360 gives a school a structured curriculum across four languages, rosters imported from a spreadsheet, and per-student progress a head teacher can actually inspect.',
     cta: { label: 'See school pricing', to: '/pricing' },
   },
   {

@@ -32,7 +32,7 @@ class AdminIntegrationConfigurationTest extends TestCase
             'username' => 'apikey',
             'password' => 'smtp-secret-value',
             'from_address' => 'hello@mahadum.test',
-            'from_name' => 'MAHADUM.360',
+            'from_name' => 'Mahadum360',
         ];
     }
 

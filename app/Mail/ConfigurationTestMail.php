@@ -15,7 +15,7 @@ class ConfigurationTestMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'MAHADUM.360 email delivery test');
+        return new Envelope(subject: 'Mahadum360 email delivery test');
     }
 
     public function content(): Content

@@ -1356,7 +1356,7 @@ function downloadImportTemplate() {
  * Word (prose) format the importer parses — every question type, upload-safe.
  * Kept verbatim; edits must stay in lock-step with the SpreadsheetReader parser.
  */
-const AI_PROMPT = `You are an expert curriculum author for MAHADUM.360, a platform for learning Yoruba, Igbo, Hausa and English.
+const AI_PROMPT = `You are an expert curriculum author for Mahadum360, a platform for learning Yoruba, Igbo, Hausa and English.
 
 Write [NUMBER] quiz questions for this lesson:
 - Language: [YORUBA / IGBO / HAUSA / ENGLISH]

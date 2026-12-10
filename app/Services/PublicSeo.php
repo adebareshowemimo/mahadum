@@ -35,7 +35,7 @@ class PublicSeo
         return [
             '@context' => 'https://schema.org', '@type' => 'Organization', '@id' => self::ORIGIN.'/#organization',
             'name' => 'Mahadum360', 'url' => self::ORIGIN.'/',
-            'logo' => self::ORIGIN.'/images/m360_logo_official.png',
+            'logo' => self::ORIGIN.'/images/m360_logo_transparent.png',
             'description' => 'Igbo, Yorùbá, Hausa and English lessons for families and schools. Start free with Level 0.',
             'sameAs' => ['https://www.youtube.com/@mahadum360', 'https://www.instagram.com/mahadum360/', 'https://www.facebook.com/Mahadum360/'],
             'contactPoint' => ['@type' => 'ContactPoint', 'contactType' => 'customer support', 'email' => 'Partnerships@Mahadum360.com', 'telephone' => '+2349028111111'],

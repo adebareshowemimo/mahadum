@@ -22,7 +22,7 @@ export function applyPublicMetadata(path: string): void {
   const schema = document.createElement('script')
   schema.type = 'application/ld+json'
   schema.textContent = JSON.stringify([
-    { '@context': 'https://schema.org', '@type': 'Organization', '@id': 'https://mahadum360.com/#organization', name: 'Mahadum360', url: 'https://mahadum360.com/', logo: 'https://mahadum360.com/images/m360_logo_official.png', sameAs: ['https://www.youtube.com/@mahadum360', 'https://www.instagram.com/mahadum360/', 'https://www.facebook.com/Mahadum360/'], contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'Partnerships@Mahadum360.com', telephone: '+2349028111111' } },
+    { '@context': 'https://schema.org', '@type': 'Organization', '@id': 'https://mahadum360.com/#organization', name: 'Mahadum360', url: 'https://mahadum360.com/', logo: 'https://mahadum360.com/images/m360_logo_transparent.png', sameAs: ['https://www.youtube.com/@mahadum360', 'https://www.instagram.com/mahadum360/', 'https://www.facebook.com/Mahadum360/'], contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'Partnerships@Mahadum360.com', telephone: '+2349028111111' } },
     { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Mahadum360', url: 'https://mahadum360.com/' },
   ])
   document.head.append(schema)

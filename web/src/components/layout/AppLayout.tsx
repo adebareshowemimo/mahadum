@@ -76,7 +76,7 @@ function SidebarContent({
   return (
     <>
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
-        <NavLink to={child ? '/learn' : '/'} aria-label={child ? 'Go to learning' : 'Go to the Mahadum.360 homepage'} end>
+        <NavLink to={child ? '/learn' : '/'} aria-label={child ? 'Go to learning' : 'Go to the Mahadum360 homepage'} end>
           <Logo className="h-8 dark:h-11" />
         </NavLink>
         {onClose && (
@@ -139,7 +139,7 @@ function Topbar({ onOpenDrawer }: { onOpenDrawer: () => void }) {
           <Icon name="menu" />
         </IconButton>
 
-        <NavLink to={child ? '/learn' : '/'} aria-label={child ? 'Go to learning' : 'Go to the Mahadum.360 homepage'} end className="lg:hidden">
+        <NavLink to={child ? '/learn' : '/'} aria-label={child ? 'Go to learning' : 'Go to the Mahadum360 homepage'} end className="lg:hidden">
           <Logo className="h-7 dark:h-8" />
         </NavLink>
 

@@ -35,7 +35,7 @@ class SubscriptionRenewalReminder extends Notification implements SendsPush, Sen
         $amount = number_format(($plan->price_minor ?? 0) / 100, 2);
 
         $default = (new MailMessage)
-            ->subject('Your Mahadum.360 plan renews soon')
+            ->subject('Your Mahadum360 plan renews soon')
             ->greeting('Hi there,')
             ->line("Your {$plan->name} plan renews on {$this->renewsOn()}.")
             ->line("Amount: ₦{$amount}")
@@ -52,7 +52,7 @@ class SubscriptionRenewalReminder extends Notification implements SendsPush, Sen
 
     public function toSms(object $notifiable): string
     {
-        return "Mahadum.360: your {$this->subscription->plan->name} plan renews on {$this->renewsOn()}. Keep your payment ready to avoid a lapse.";
+        return "Mahadum360: your {$this->subscription->plan->name} plan renews on {$this->renewsOn()}. Keep your payment ready to avoid a lapse.";
     }
 
     /**

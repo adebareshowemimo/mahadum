@@ -44,7 +44,7 @@ export function AuthLayout({
       <div className="variant-page min-h-screen bg-[#f7fbff] text-navy-950">
         <a href="#auth-main" className="variant-skip-link">Skip to {onboarding ? 'goal form' : 'account form'}</a>
 
-        {onboarding ? <header className="border-b border-chore-100 bg-white"><div className="mx-auto flex min-h-16 max-w-[90rem] items-center justify-between px-4 sm:px-8 lg:px-10"><Link to="/" aria-label="Mahadum.360 home"><Logo className="h-12" /></Link><Link to="/learn" className="rounded-lg px-3 py-2 text-sm font-bold text-chore-700 hover:bg-chore-50">Back to learning</Link></div></header> : <ConceptHeader />}
+        {onboarding ? <header className="border-b border-chore-100 bg-white"><div className="mx-auto flex min-h-16 max-w-[90rem] items-center justify-between px-4 sm:px-8 lg:px-10"><Link to="/" aria-label="Mahadum360 home"><Logo className="h-12" /></Link><Link to="/learn" className="rounded-lg px-3 py-2 text-sm font-bold text-chore-700 hover:bg-chore-50">Back to learning</Link></div></header> : <ConceptHeader />}
 
         <main id="auth-main" className={cn('mx-auto grid max-w-[100rem] lg:grid-cols-[1.05fr_0.95fr]', onboarding ? 'min-h-[calc(100vh-4rem)]' : 'min-h-[calc(100vh-4.75rem)]')}>
           <section className={cn('order-2 p-4 pt-0 sm:p-6 sm:pt-0 lg:order-1 lg:p-4 lg:pr-0', onboarding && 'lg:pb-4')}>
