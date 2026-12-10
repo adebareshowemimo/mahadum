@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LearnerProfile;
 use App\Models\Lesson;
 use App\Services\Learning\LessonAccess;
+use App\Support\ChildSafety;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +22,7 @@ class LibraryLessonController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
-        $author = $request->user()->can('content.courses.view') && ! $request->filled('learner_id');
+        $author = ! ChildSafety::restricted($request) && $request->user()->can('content.courses.view') && ! $request->filled('learner_id');
         $learner = null;
         if (! $author) {
             $learner = LearnerProfile::findOrFail($request->integer('learner_id'));

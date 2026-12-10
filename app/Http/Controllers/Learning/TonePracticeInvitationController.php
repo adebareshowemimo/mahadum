@@ -12,6 +12,7 @@ use App\Notifications\TonePracticeInvitationNotification;
 use App\Services\AuditLogger;
 use App\Services\Learning\LessonAccess;
 use App\Services\Learning\PracticeRecipientEligibility;
+use App\Support\ChildSafety;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,11 @@ class TonePracticeInvitationController extends Controller
 
         app(LessonAccess::class)->authorize($learner, $component->lesson);
 
-        $recipient = User::whereRaw('LOWER(email) = ?', [Str::lower(trim($request->string('recipient_email')->value()))])->first();
+        abort_if(ChildSafety::restricted($request) && ! $request->filled('recipient_user_id'), 403,
+            'Choose an approved practice partner without sharing their email address.');
+        $recipient = $request->filled('recipient_user_id')
+            ? User::find($request->integer('recipient_user_id'))
+            : User::whereRaw('LOWER(email) = ?', [Str::lower(trim($request->string('recipient_email')->value()))])->first();
         abort_unless($recipient && app(PracticeRecipientEligibility::class)->isEligible($learner, $request->user(), $recipient), 422,
             "This person isn't on your approved list. Only registered parents, guardians or teachers can be invited to practise.");
 

@@ -12,6 +12,7 @@ use App\Models\LearnerProfile;
 use App\Models\Lesson;
 use App\Services\AuditLogger;
 use App\Services\Content\LessonPublishService;
+use App\Support\ChildSafety;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -30,7 +31,7 @@ class CourseController extends Controller
         $query = Course::query()->with(['language', 'ownerUser'])->withCount('levels');
 
         // Learners only see published courses; CMS roles see drafts too.
-        if (! $request->user()->can('content.courses.view')) {
+        if (ChildSafety::restricted($request) || ! $request->user()->can('content.courses.view')) {
             $query->where('is_published', true);
         }
 
@@ -77,8 +78,9 @@ class CourseController extends Controller
             ->additional(['filters' => ['levels' => $levels]]);
     }
 
-    public function show(Course $course): CourseResource
+    public function show(Request $request, Course $course): CourseResource
     {
+        abort_if(ChildSafety::restricted($request) && ! $course->is_published, 404);
         $course->load(['language', 'levels' => fn ($q) => $q->orderBy('position')]);
 
         return new CourseResource($course);
@@ -204,8 +206,9 @@ class CourseController extends Controller
         return (new CourseResource($course->load(['language', 'ownerUser'])->loadCount('levels')))->response();
     }
 
-    public function levels(Course $course): AnonymousResourceCollection
+    public function levels(Request $request, Course $course): AnonymousResourceCollection
     {
+        abort_if(ChildSafety::restricted($request) && ! $course->is_published, 404);
         return CourseLevelResource::collection($course->levels()->orderBy('position')->get());
     }
 }

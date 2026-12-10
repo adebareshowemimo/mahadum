@@ -339,7 +339,7 @@ export interface PlayerService {
   gradeQuiz(slide: QuizSlide, answer: Answer): Promise<Verdict>
   completeStep(slide: Slide): Promise<void>
   submitSpeaking(slide: SpeakingSlide, audio: Blob | null): Promise<void>
-  inviteTonePractice(slide: SpeakingSlide | VideoSlide, recipientEmail: string): Promise<void>
+  inviteTonePractice(slide: SpeakingSlide | VideoSlide, recipientUserId: number): Promise<void>
   practiceContacts(): Promise<import('@/lib/api').PracticeContact[]>
   /** Submit a recorded assignment clip (coins escrow until a parent approves). */
   submitAssignment(slide: AssignmentSlide, media: Blob | null, filename?: string): Promise<void>
@@ -396,8 +396,8 @@ export function createLiveService(lessonId: number, learnerId: number): PlayerSe
     async submitSpeaking(slide, audio) {
       await learningApi.submitSpeaking({ learnerId, componentId: slide.componentId, audio: audio ?? undefined })
     },
-    async inviteTonePractice(slide, recipientEmail) {
-      await learningApi.inviteTonePractice({ learnerId, componentId: slide.componentId, recipientEmail })
+    async inviteTonePractice(slide, recipientUserId) {
+      await learningApi.inviteTonePractice({ learnerId, componentId: slide.componentId, recipientUserId })
     },
     practiceContacts: () => learningApi.searchPracticeContacts(learnerId, ''),
     async submitAssignment(slide, media, filename) {

@@ -9,34 +9,62 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RestrictChildProfile
 {
+    /** Child sessions may read only their learning and practice surfaces. */
+    private const READ_PATHS = [
+        '#^assessments/questions$#',
+        '#^competitions(?:$|/mine$|/[^/]+$)#',
+        '#^courses(?:$|/[^/]+(?:/levels)?)$#',
+        '#^hearts$#',
+        '#^leaderboard$#',
+        '#^leagues/current$#',
+        '#^learners/[^/]+/(?:badges|cheers|path|practice-contacts|progress|streak|tasks)$#',
+        '#^learning/stories(?:$|/continue$|/[^/]+$)#',
+        '#^lessons/[^/]+/play$#',
+        '#^levels/[^/]+/lessons$#',
+        '#^library-lessons$#',
+        '#^library-sets(?:$|/[^/]+$)#',
+        '#^(?:tone-practice|course-practice)/invitations/[^/]+$#',
+    ];
+
+    /** Mutations are limited to learner progress, approved practice, and PIN-gated profile switching. */
+    private const WRITE_PATHS = [
+        '#^ads/(?:request|[^/]+/(?:complete|progress))$#',
+        '#^assessments$#',
+        '#^assignment-submissions$#',
+        '#^chores/[^/]+/submissions$#',
+        '#^class-assignments/[^/]+/submissions$#',
+        '#^class-invitations/[^/]+/accept$#',
+        '#^competitions/[^/]+/entries/[^/]+/vote$#',
+        '#^components/[^/]+/answer$#',
+        '#^enrollments$#',
+        '#^hearts/refill$#',
+        '#^language-votes$#',
+        '#^learners/[^/]+/avatar$#',
+        '#^learning/stories/[^/]+/(?:answer|progress)$#',
+        '#^learning/study/heartbeat$#',
+        '#^lessons/[^/]+/(?:complete|progress)$#',
+        '#^profiles/(?:exit|[^/]+/switch)$#',
+        '#^speaking-submissions$#',
+        '#^streak/shield$#',
+        '#^(?:tone-practice|course-practice)/invitations(?:$|/[^/]+/accept$)#',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
-        if (ChildSafety::restricted($request)) {
-            $path = $request->path();
-            $blocked = ['family', 'wallet', 'billing', 'subscriptions', 'data-bundles', 'data-purchases',
-                'referral', 'reviews', 'plans', 'telco', 'payment', 'transactions', 'invoices',
-                'payouts', 'teacher-compensation', 'seats', 'schools',
-                'me/learner-profile', 'me/devices', 'me/notifications', 'me/push'];
-            $relative = preg_replace('#^api/v1/#', '', $path);
-            $blockedAction = preg_match('#^learning/(stories/[^/]+/purchase|story-purchases/)#', $relative)
-                || preg_match('#^competitions/[^/]+/entries(?:$|/[^/]+/guardian-approve$)#', $relative)
-                || preg_match('#^(assignment-submissions|class-assignment-submissions)/[^/]+/review$#', $relative)
-                || (str_starts_with($relative, 'chores') && ! preg_match('#^chores/[^/]+/submissions$#', $relative));
-            if ($blockedAction) {
-                return $this->deny();
-            }
-            foreach ($blocked as $prefix) {
-                if (str_starts_with($path, 'api/v1/'.$prefix)) {
-                    return $this->deny();
-                }
+        if (! ChildSafety::restricted($request)) {
+            return $next($request);
+        }
+
+        $path = preg_replace('#^api/v1/#', '', $request->path());
+        $patterns = in_array($request->method(), ['GET', 'HEAD'], true) ? self::READ_PATHS
+            : ($request->method() === 'POST' ? self::WRITE_PATHS : []);
+
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $path)) {
+                return $next($request);
             }
         }
 
-        return $next($request);
-    }
-
-    private function deny(): Response
-    {
         return response()->json(['error' => [
             'code' => 'parent_only', 'message' => 'Ask a grown-up to open this page.', 'status' => 403,
         ]], 403);

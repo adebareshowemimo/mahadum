@@ -14,6 +14,36 @@ class TonePracticeInvitationTest extends TestCase
 {
     use MakesContent, RefreshDatabase;
 
+    public function test_child_can_invite_an_approved_partner_without_receiving_their_email(): void
+    {
+        Notification::fake();
+        $this->seedRbac();
+        $parent = $this->userWithRole('parent');
+        $learner = $this->parentWithChild($parent);
+        $lesson = $this->publishedLesson();
+        $component = $lesson->components->firstWhere('type', 'speaking');
+        $this->approvePracticePartner($learner, $parent, $parent);
+        $this->withToken($parent->createToken('child-practice-privacy')->plainTextToken);
+        $this->postJson('/api/v1/enrollments', ['learner_id' => $learner->id, 'course_id' => $lesson->courseLevel->course_id])->assertCreated();
+        $this->putJson("/api/v1/family/children/{$learner->id}/pin", ['pin' => '1234'])->assertOk();
+        $this->postJson("/api/v1/profiles/{$learner->id}/switch")->assertOk();
+
+        $contacts = $this->getJson("/api/v1/learners/{$learner->id}/practice-contacts")->assertOk()
+            ->assertJsonPath('data.0.id', $parent->id)
+            ->assertJsonPath('data.0.email', '');
+        $this->assertStringNotContainsString($parent->email, $contacts->getContent());
+        $this->getJson("/api/v1/learners/{$learner->id}/practice-contacts?q=".substr($parent->email, 0, 6))
+            ->assertOk()->assertJsonCount(0, 'data');
+
+        $this->postJson('/api/v1/tone-practice/invitations', [
+            'learner_id' => $learner->id, 'component_id' => $component->id, 'recipient_user_id' => $parent->id,
+        ])->assertCreated();
+        $this->postJson('/api/v1/tone-practice/invitations', [
+            'learner_id' => $learner->id, 'component_id' => $component->id, 'recipient_email' => $parent->email,
+        ])->assertForbidden();
+        Notification::assertSentTo($parent, TonePracticeInvitationNotification::class);
+    }
+
     public function test_both_flows_use_safe_contacts_and_allow_a_child_to_invite_their_household_owner(): void
     {
         Notification::fake();

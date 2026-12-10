@@ -182,7 +182,7 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/refresh', [AuthController::class, 'refresh']);
         Route::delete('auth/token', [AuthController::class, 'logout']);
         Route::post('email/verification-notification', [EmailVerificationController::class, 'resend'])
-            ->middleware('throttle:6,1');
+            ->middleware([RestrictChildProfile::class, 'throttle:6,1']);
     });
 
     /* ------------------------------------------------------------- protected */

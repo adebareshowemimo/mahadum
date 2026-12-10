@@ -27,7 +27,7 @@ describe('PracticeWithMeCard', () => {
 
     render(<PracticeWithMeCard learnerId={3} />)
     await userEvent.click(screen.getByRole('button', { name: /invite someone/i }))
-    await userEvent.click(screen.getByPlaceholderText(/search by name or email/i))
+    await userEvent.click(screen.getByPlaceholderText(/search approved practice partners/i))
 
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.getByText('Bola Teacher')).toBeInTheDocument()
@@ -43,7 +43,7 @@ describe('PracticeWithMeCard', () => {
 
     render(<PracticeWithMeCard learnerId={3} />)
     await userEvent.click(screen.getByRole('button', { name: /invite someone/i }))
-    await userEvent.type(screen.getByPlaceholderText(/search by name or email/i), 'ada')
+    await userEvent.type(screen.getByPlaceholderText(/search approved practice partners/i), 'ada')
 
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.getByText('Family')).toBeInTheDocument()
@@ -64,7 +64,7 @@ describe('PracticeWithMeCard', () => {
 
     render(<PracticeWithMeCard learnerId={3} />)
     await userEvent.click(screen.getByRole('button', { name: /invite someone/i }))
-    await userEvent.type(screen.getByPlaceholderText(/search by name or email/i), 'bola')
+    await userEvent.type(screen.getByPlaceholderText(/search approved practice partners/i), 'bola')
     await userEvent.click(screen.getByText('Bola Teacher'))
 
     expect(await screen.findByText('Not eligible')).toBeInTheDocument()

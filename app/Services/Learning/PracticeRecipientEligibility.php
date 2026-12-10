@@ -20,11 +20,11 @@ class PracticeRecipientEligibility
     private const SCHOOL_STAFF_ROLES = ['teacher', 'supervisor', 'school_admin'];
 
     /** @return Collection<int, array{id:int,name:string,email:string,relation:string,role:string}> */
-    public function candidates(LearnerProfile $learner, User $excluding, string $search): Collection
+    public function candidates(LearnerProfile $learner, User $excluding, string $search, bool $includeEmail = true): Collection
     {
         return $learner->family_id !== null
-            ? $this->familyCandidates($learner, $excluding, $search)
-            : $this->schoolCandidates($learner, $excluding, $search);
+            ? $this->familyCandidates($learner, $excluding, $search, $includeEmail)
+            : $this->schoolCandidates($learner, $excluding, $search, $includeEmail);
     }
 
     public function isEligible(LearnerProfile $learner, User $excluding, User $recipient): bool
@@ -52,7 +52,7 @@ class PracticeRecipientEligibility
     }
 
     /** @return Collection<int, array{id:int,name:string,email:string,relation:string,role:string}> */
-    private function familyCandidates(LearnerProfile $learner, User $excluding, string $search): Collection
+    private function familyCandidates(LearnerProfile $learner, User $excluding, string $search, bool $includeEmail): Collection
     {
         return User::query()
             ->whereIn('id', DB::table('learner_practice_partners')->where('learner_profile_id', $learner->id)->pluck('user_id'))
@@ -62,14 +62,14 @@ class PracticeRecipientEligibility
             ->role(['parent', 'teacher', 'supervisor'])
             ->when($search !== '', fn ($q) => $q->where(fn ($q2) => $q2->where('first_name', 'like', "%{$search}%")
                 ->orWhere('last_name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%")))
+                ->when($includeEmail, fn ($query) => $query->orWhere('email', 'like', "%{$search}%"))))
             ->limit(20)
             ->get()
-            ->map(fn (User $user) => $this->present($user, 'family', 'guardian'));
+            ->map(fn (User $user) => $this->present($user, 'family', 'guardian', $includeEmail));
     }
 
     /** @return Collection<int, array{id:int,name:string,email:string,relation:string,role:string}> */
-    private function schoolCandidates(LearnerProfile $learner, User $excluding, string $search): Collection
+    private function schoolCandidates(LearnerProfile $learner, User $excluding, string $search, bool $includeEmail): Collection
     {
         if ($learner->organization_id === null) {
             return collect();
@@ -87,19 +87,19 @@ class PracticeRecipientEligibility
             ->role(self::SCHOOL_STAFF_ROLES)
             ->when($search !== '', fn ($q) => $q->where(fn ($q2) => $q2->where('first_name', 'like', "%{$search}%")
                 ->orWhere('last_name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%")))
+                ->when($includeEmail, fn ($query) => $query->orWhere('email', 'like', "%{$search}%"))))
             ->limit(20)
             ->get()
-            ->map(fn (User $user) => $this->present($user, 'school', (string) $user->getRoleNames()->first()));
+            ->map(fn (User $user) => $this->present($user, 'school', (string) $user->getRoleNames()->first(), $includeEmail));
     }
 
     /** @return array{id:int,name:string,email:string,relation:string,role:string} */
-    private function present(User $user, string $relation, string $role): array
+    private function present(User $user, string $relation, string $role, bool $includeEmail): array
     {
         return [
             'id' => $user->id,
             'name' => $user->name,
-            'email' => $user->email,
+            'email' => $includeEmail ? $user->email : '',
             'relation' => $relation,
             'role' => $role,
         ];

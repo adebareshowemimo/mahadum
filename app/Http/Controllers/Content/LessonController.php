@@ -10,6 +10,7 @@ use App\Http\Resources\LessonResource;
 use App\Models\CourseLevel;
 use App\Models\Lesson;
 use App\Services\Content\LessonPublishService;
+use App\Support\ChildSafety;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -21,7 +22,11 @@ class LessonController extends Controller
     {
         $query = $level->lessons()->with('courseLevel')->orderBy('position');
 
-        if (! $request->user()->can('content.lessons.manage')) {
+        if (ChildSafety::restricted($request)) {
+            abort_unless($level->course->is_published, 404);
+        }
+
+        if (ChildSafety::restricted($request) || ! $request->user()->can('content.lessons.manage')) {
             $query->whereNotNull('published_at'); // learners see published only
         }
 

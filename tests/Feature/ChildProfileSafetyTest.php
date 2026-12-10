@@ -4,9 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\ClassEnrollment;
 use App\Models\Competition;
+use App\Models\Course;
+use App\Models\CourseLevel;
 use App\Models\Language;
 use App\Models\LearnerProfile;
 use App\Models\LibrarySet;
+use App\Models\Lesson;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Plan;
@@ -14,6 +17,7 @@ use App\Models\SchoolClass;
 use App\Models\Story;
 use App\Models\Subscription;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\MakesContent;
 use Tests\TestCase;
 
@@ -149,5 +153,60 @@ class ChildProfileSafetyTest extends TestCase
             ->assertJsonPath('data.child_restricted', false)
             ->assertJsonPath('data.user.email', $adult->email);
         $this->getJson('/api/v1/subscriptions')->assertOk();
+    }
+
+    public function test_parent_pin_locks_after_repeated_wrong_guesses(): void
+    {
+        $this->seedRbac();
+        $parent = $this->userWithRole('parent');
+        $child = $this->parentWithChild($parent);
+        $this->withToken($parent->createToken('pin-rate-test')->plainTextToken);
+        $this->putJson("/api/v1/family/children/{$child->id}/pin", ['pin' => '1234'])->assertOk();
+        $this->postJson("/api/v1/profiles/{$child->id}/switch")->assertOk();
+
+        $key = 'parent-pin:'.$parent->id.':'.$child->id;
+        RateLimiter::clear($key);
+        try {
+            for ($attempt = 0; $attempt < 5; $attempt++) {
+                $this->postJson('/api/v1/profiles/exit', ['pin' => '9999'])
+                    ->assertForbidden()->assertJsonPath('error.code', 'invalid_pin');
+            }
+            $this->postJson('/api/v1/profiles/exit', ['pin' => '1234'])
+                ->assertStatus(429)->assertJsonPath('error.code', 'parent_pin_locked');
+            $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.child_restricted', true);
+        } finally {
+            RateLimiter::clear($key);
+        }
+        $this->postJson('/api/v1/profiles/exit', ['pin' => '1234'])->assertOk();
+    }
+
+    public function test_child_mode_does_not_inherit_admin_or_content_privileges_from_parent(): void
+    {
+        $this->seedRbac();
+        $parent = $this->userWithRole('super_admin');
+        $parent->assignRole('parent');
+        $child = $this->parentWithChild($parent);
+        $language = Language::create(['code' => 'yo', 'name' => 'Yoruba', 'script' => 'latin', 'is_active' => true]);
+        $draftCourse = Course::create(['language_id' => $language->id, 'title' => 'Private draft', 'status' => 'draft', 'is_published' => false, 'owner_user_id' => $parent->id]);
+        $draftLevel = CourseLevel::create(['course_id' => $draftCourse->id, 'title' => 'Draft level', 'position' => 1]);
+        Lesson::create(['course_level_id' => $draftLevel->id, 'language_id' => $language->id, 'title' => 'Draft lesson', 'kind' => 'lesson', 'position' => 1]);
+        $draftSet = LibrarySet::create(['kind' => 'proverb', 'language_id' => $language->id, 'title' => 'Private set', 'status' => 'draft', 'owner_user_id' => $parent->id]);
+        $this->withToken($parent->createToken('admin-child-guard')->plainTextToken);
+        $this->putJson("/api/v1/family/children/{$child->id}/pin", ['pin' => '1234'])->assertOk();
+        $this->postJson("/api/v1/profiles/{$child->id}/switch")->assertOk();
+
+        foreach (['admin/users', 'admin/audit-logs', 'content/stories', 'classes', 'media', 'support/tickets'] as $path) {
+            $this->getJson('/api/v1/'.$path)->assertForbidden()->assertJsonPath('error.code', 'parent_only');
+        }
+        $this->postJson('/api/v1/admin/adverts')->assertForbidden()
+            ->assertJsonPath('error.code', 'parent_only');
+        $this->postJson('/api/v1/email/verification-notification')->assertForbidden()
+            ->assertJsonPath('error.code', 'parent_only');
+        $this->getJson('/api/v1/courses')->assertOk()->assertJsonMissing(['title' => 'Private draft']);
+        $this->getJson("/api/v1/courses/{$draftCourse->id}")->assertNotFound();
+        $this->getJson("/api/v1/courses/{$draftCourse->id}/levels")->assertNotFound();
+        $this->getJson("/api/v1/levels/{$draftLevel->id}/lessons")->assertNotFound();
+        $this->getJson("/api/v1/library-sets?learner_id={$child->id}")->assertOk()->assertJsonMissing(['title' => 'Private set']);
+        $this->getJson("/api/v1/library-sets/{$draftSet->id}?learner_id={$child->id}")->assertNotFound();
     }
 }

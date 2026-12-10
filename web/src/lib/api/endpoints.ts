@@ -622,11 +622,11 @@ export const learningApi = {
     return data.data
   },
 
-  async inviteTonePractice(input: { learnerId: number; componentId: number; recipientEmail: string }): Promise<{ sent: boolean; expires_at: string }> {
+  async inviteTonePractice(input: { learnerId: number; componentId: number; recipientUserId: number }): Promise<{ sent: boolean; expires_at: string }> {
     const { data } = await api.post('/tone-practice/invitations', {
       learner_id: input.learnerId,
       component_id: input.componentId,
-      recipient_email: input.recipientEmail,
+      recipient_user_id: input.recipientUserId,
     })
     return data.data
   },

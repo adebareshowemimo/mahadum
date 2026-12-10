@@ -10,6 +10,7 @@ use App\Models\LibrarySetLevel;
 use App\Services\AuditLogger;
 use App\Services\Content\LessonPublishService;
 use App\Services\Learning\LessonAccess;
+use App\Support\ChildSafety;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class LibraryCollectionController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', 'in:draft,published,archived'],
         ]);
-        $author = $request->user()->can('content.courses.view') && ! $request->filled('learner_id');
+        $author = ! ChildSafety::restricted($request) && $request->user()->can('content.courses.view') && ! $request->filled('learner_id');
         $learner = $author ? null : LearnerProfile::findOrFail($request->integer('learner_id'));
         if ($learner) {
             Gate::authorize('view', $learner);
@@ -50,7 +51,7 @@ class LibraryCollectionController extends Controller
 
     public function show(Request $request, LibrarySet $set, LessonAccess $access): JsonResponse
     {
-        $author = $request->user()->can('content.courses.view') && ! $request->filled('learner_id');
+        $author = ! ChildSafety::restricted($request) && $request->user()->can('content.courses.view') && ! $request->filled('learner_id');
         $learner = $author ? null : LearnerProfile::findOrFail($request->integer('learner_id'));
         if ($learner) {
             Gate::authorize('view', $learner);
