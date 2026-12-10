@@ -217,14 +217,17 @@ class FamilyController extends Controller
         if ($courses->isEmpty()) {
             return [0];
         }
-        $options = null;
+        $options = [];
         foreach ($courses as $course) {
             $positions = $course->levels->filter(fn ($level) => $level->lessons()->whereNotNull('published_at')->exists())
                 ->pluck('position')->map(fn ($position) => (int) $position)->all();
-            $options = $options === null ? $positions : array_values(array_intersect($options, $positions));
+            $options = array_merge($options, $positions);
         }
 
-        return array_values(array_unique($options ?? []));
+        $options = array_values(array_unique($options));
+        sort($options);
+
+        return $options;
     }
 
     /** Set, change, or clear one child's own PIN — each child has a distinct code. */

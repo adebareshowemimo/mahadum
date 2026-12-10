@@ -15,7 +15,7 @@ class StoreCourseLevelRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:255'],
-            'position' => ['nullable', 'integer', 'min:1'],
+            'position' => ['nullable', 'integer', 'min:0'],
             'has_assessment' => ['boolean'],
             'is_free' => ['boolean'],
         ];

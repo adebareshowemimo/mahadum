@@ -81,6 +81,11 @@ class FamilyNextBatchTest extends TestCase
         $secondLevel = $course->levels()->create(['title' => 'Level 1', 'position' => 1, 'is_free' => false]);
         $second = $secondLevel->lessons()->create(['title' => 'Next lesson', 'position' => 1, 'published_at' => now()]);
         $this->postJson('/api/v1/enrollments', ['learner_id' => $child->id, 'course_id' => $course->id])->assertCreated();
+        $otherCourseLesson = $this->publishedLesson();
+        $otherCourseLesson->courseLevel->update(['position' => 1]);
+        $this->postJson('/api/v1/enrollments', ['learner_id' => $child->id, 'course_id' => $otherCourseLesson->courseLevel->course_id])->assertCreated();
+        $this->getJson("/api/v1/family/children/{$child->id}")
+            ->assertOk()->assertJsonPath('data.starting_level_options', [0, 1]);
 
         $this->putJson("/api/v1/family/children/{$child->id}/starting-level", ['position' => 1])
             ->assertOk()->assertJsonPath('data.starting_level_position', 1);
