@@ -8,8 +8,8 @@
         <div class="vote-wrap vote-hero-inner">
             <div class="vote-hero-copy">
                 <p class="vote-eyebrow">OUR LANGUAGES. OUR NEXT CHAPTER.</p>
-                <h1 id="vote-title">Your voice.<br>The next <span>language.</span></h1>
-                <p class="vote-hero-intro">Help more people learn the language of home.</p>
+                <h1 id="vote-title">@if($siteDocument?->heading){{ $siteDocument->heading }}@else Your voice.<br>The next <span>language.</span>@endif</h1>
+                <p class="vote-hero-intro">{{ $siteDocument?->intro ?: 'Help more people learn the language of home.' }}</p>
                 <p>Which Nigerian language would you love to learn on Mahadum360? Choose your favourite and help your community take the next step.</p>
                 <a class="vote-primary" href="#language-choices">Find your language <span aria-hidden="true">↓</span></a>
                 <p class="vote-hero-note"><strong>1 Valid Vote = 1 Account Sign-Up + 1-Month Subscription.</strong> Your vote counts after your monthly subscription payment is confirmed.</p>

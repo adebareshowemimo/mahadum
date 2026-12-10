@@ -1,6 +1,6 @@
 @extends('public.layout')
 @section('content')
-<p>Five minutes a day · Start free with Level 0</p>
+<p>{{ $document->content['eyebrow'] ?? ['igbo' => 'MỤTA IGBO', 'yoruba' => 'ÀLÀ YORÙBÁ', 'hausa' => 'KÒYI HAUSA'][$language] }}</p>
 <h1>{{ $document->heading }}</h1>
 <p class="intro">{{ $document->intro }}</p>
 <a class="cta" href="/register?lang={{ $language }}">Start {{ $languages[$language] }} free</a>

@@ -1,8 +1,8 @@
 @extends('public.layout')
 @section('content')
 <p>Help and guidance</p>
-<h1>Frequently asked questions</h1>
-<p class="intro">Answers to common questions about learning with Mahadum360.</p>
+<h1>{{ $siteDocument?->heading ?: 'Frequently asked questions' }}</h1>
+<p class="intro">{{ $siteDocument?->intro ?: 'Answers to common questions about learning with Mahadum360.' }}</p>
 @forelse($faqs as $faq)
 <details><summary>{{ $faq->question }}</summary><p>{{ $faq->answer }}</p></details>
 @empty

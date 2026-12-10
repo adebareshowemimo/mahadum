@@ -40,7 +40,7 @@
 </style>
 @endpush
 @section('content')
-<header class="guide-hero"><div class="guide-eyebrow">Learning support</div><h1>Guides to get you started.</h1><p class="intro">Short walkthroughs, language previews and answers for the whole family.</p><nav class="guide-jump" aria-label="Guide sections"><a href="#how-to">How-to videos</a><a href="#samples">Sample videos</a><a href="#faq">FAQ</a></nav></header>
+<header class="guide-hero"><div class="guide-eyebrow">Learning support</div><h1>{{ $siteDocument?->heading ?: 'Guides to get you started.' }}</h1><p class="intro">{{ $siteDocument?->intro ?: 'Short walkthroughs, language previews and answers for the whole family.' }}</p><nav class="guide-jump" aria-label="Guide sections"><a href="#how-to">How-to videos</a><a href="#samples">Sample videos</a><a href="#faq">FAQ</a></nav></header>
 <div class="guide-content">
   <section id="how-to" aria-labelledby="how-heading"><h2 id="how-heading">How-to videos</h2><p class="section-intro">Learn the basics in a few minutes.</p>
     <form class="guide-search" action="/guides#how-to" method="get"><input name="how_search" type="search" maxlength="100" value="{{ $searchHow }}" placeholder="Search how-to videos..." aria-label="Search how-to videos"><select name="topic" aria-label="Filter by topic"><option value="">All topics</option>@foreach(['getting_started'=>'Getting started','parent_guide'=>'Parent guide','learning'=>'Learning','billing'=>'Billing','schools'=>'Schools'] as $code => $name)<option value="{{ $code }}" @selected($topic === $code)>{{ $name }}</option>@endforeach</select><button type="submit">Search</button></form>

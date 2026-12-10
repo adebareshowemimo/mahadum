@@ -25,7 +25,8 @@ class PublicContentController extends Controller
                     ->whereHas('lessons', fn ($lessons) => $lessons->whereNotNull('published_at'))))
             ->exists();
         $meta = $this->seo->pages()['/languages'];
-        if (! $englishAvailable) {
+        $defaultDescription = json_decode(file_get_contents(base_path('web/src/lib/seo/pages.json')), true, flags: JSON_THROW_ON_ERROR)['/languages']['description'];
+        if (! $englishAvailable && $meta['description'] === $defaultDescription) {
             $meta['description'] = 'Choose Igbo, Yorùbá or Hausa. Learn with five-minute lessons, native voices and stories. Start free with Level 0.';
         }
 
@@ -177,7 +178,9 @@ class PublicContentController extends Controller
         $chromeFile = config('seo.prerender').'/chrome.json';
         abort_unless(is_file($chromeFile), 503, 'Website assets are being prepared.');
         $chrome = json_decode(file_get_contents($chromeFile), true, flags: JSON_THROW_ON_ERROR);
+        $chrome['footer'] = $this->seo->replaceFooterTagline($chrome['footer']);
+        $siteDocument = PublicDocument::query()->where('path', $path)->where('published', true)->first();
 
-        return response()->view($view, $data + ['head' => $this->seo->head($path, $meta, $schema), 'chrome' => $chrome], 200, ['Cache-Control' => 'no-cache', 'Content-Type' => 'text/html; charset=UTF-8']);
+        return response()->view($view, $data + ['head' => $this->seo->head($path, $meta, $schema), 'chrome' => $chrome, 'siteDocument' => $siteDocument], 200, ['Cache-Control' => 'no-cache', 'Content-Type' => 'text/html; charset=UTF-8']);
     }
 }

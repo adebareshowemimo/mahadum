@@ -145,6 +145,31 @@ class PublicSeoTest extends TestCase
         $this->assertSame('Approved family headline <script>', $copy['/families']['heading']);
     }
 
+    public function test_admin_saved_language_label_heading_and_footer_tagline_appear_on_public_pages(): void
+    {
+        $this->seedRbac();
+        $this->actingAsUser($this->userWithRole('content_owner'));
+        $chrome = json_decode(File::get($this->build.'/chrome.json'), true, flags: JSON_THROW_ON_ERROR);
+        $chrome['footer'] = '<footer><p data-footer-tagline="true">Old footer</p></footer>';
+        File::put($this->build.'/chrome.json', json_encode($chrome));
+
+        $home = PublicDocument::where('path', '/')->firstOrFail();
+        $homePayload = $home->toArray();
+        $homePayload['content']['footer_tagline'] = 'Connecting Roots, Speaking Home';
+        $this->putJson('/api/v1/website/documents/'.$home->id, $homePayload)->assertOk();
+
+        $igbo = PublicDocument::where('path', '/learn-igbo')->firstOrFail();
+        $languagePayload = $igbo->toArray();
+        $languagePayload['heading'] = 'Learn Igbo online for families and beginners';
+        $languagePayload['content']['eyebrow'] = 'MỤTA IGBO';
+        $this->putJson('/api/v1/website/documents/'.$igbo->id, $languagePayload)->assertOk();
+
+        $this->get('/learn-igbo')->assertOk()->assertSee('MỤTA IGBO')
+            ->assertSee('Learn Igbo online for families and beginners')
+            ->assertSee('<p data-footer-tagline="true">Connecting Roots, Speaking Home</p>', false);
+        $this->get('/families')->assertOk()->assertSee('"footer_tagline":"Connecting Roots, Speaking Home"', false);
+    }
+
     public function test_canonical_redirect_preserves_path_and_query(): void
     {
         $this->get('http://www.mahadum360.com/families?utm_source=youtube')->assertStatus(301)->assertRedirect('https://mahadum360.com/families?utm_source=youtube');

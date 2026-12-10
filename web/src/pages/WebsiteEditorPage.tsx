@@ -7,7 +7,7 @@ import { ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth/AuthProvider'
 
 type Row = Record<string, string>
-interface Content { language: string | null; playlist_url?: string | null; phrases: Row[]; faqs: Row[]; videos: Row[]; levels: Row[] }
+interface Content { language: string | null; playlist_url?: string | null; eyebrow?: string | null; footer_tagline?: string | null; phrases: Row[]; faqs: Row[]; videos: Row[]; levels: Row[] }
 interface WebsiteDocument { id?: number; path: string; kind: string; title: string; description: string; heading: string; intro: string | null; body: string | null; author: string | null; published: boolean; content: Content }
 interface FuturePurchase { id: number; user_id: number; first_name: string; last_name: string; email: string; language: string; status: string; amount_minor: number; paid_at: string | null; access_starts_at: string | null; access_ends_at: string | null }
 const empty = (): WebsiteDocument => ({ path: '/guides/', kind: 'guide', title: '', description: '', heading: '', intro: '', body: '', author: '', published: false, content: { language: null, phrases: [], faqs: [], videos: [], levels: [] } })
@@ -66,6 +66,8 @@ export function WebsiteEditorPage() {
       {!document.id && <Input label="Guide address" value={document.path} onChange={(e) => field('path', e.target.value)} hint="For example /guides/hausa-greetings" required />}
       <Input label="Page title for search results" value={document.title} onChange={(e) => field('title', e.target.value)} maxLength={60} hint={`${document.title.length}/60 characters`} required />
       <Textarea label="Description for search results" value={document.description} onChange={(e) => field('description', e.target.value)} maxLength={155} hint={`${document.description.length}/155 characters`} required />
+      {document.kind === 'language' && <Input label="Small label above the language heading" value={document.content.eyebrow ?? ''} onChange={(e) => field('content', { ...document.content, eyebrow: e.target.value })} maxLength={120} hint="Shown immediately above the page heading." />}
+      {document.path === '/' && <Input label="Website footer tagline" value={document.content.footer_tagline ?? ''} onChange={(e) => field('content', { ...document.content, footer_tagline: e.target.value })} maxLength={180} hint="Shown in the footer on every public page." />}
       <Input label="Page heading" value={document.heading} onChange={(e) => field('heading', e.target.value)} required={document.kind !== 'page'} hint={document.kind === 'page' ? 'Leave blank to keep the current heading.' : undefined} />
       <Textarea label="Introduction" value={document.intro ?? ''} onChange={(e) => field('intro', e.target.value)} hint={document.kind === 'page' ? 'Leave blank to keep the current introduction.' : undefined} />
       {document.kind !== 'page' && <>

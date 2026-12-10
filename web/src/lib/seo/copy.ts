@@ -7,3 +7,11 @@ export function websiteCopy(field: 'heading' | 'intro', fallback: string): strin
     return copy[window.location.pathname]?.[field] || fallback
   } catch { return fallback }
 }
+
+export function websiteSiteCopy(field: 'footer_tagline', fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  try {
+    const copy = JSON.parse(document.getElementById('public-site-copy')?.textContent ?? '{}')
+    return copy[field] || fallback
+  } catch { return fallback }
+}

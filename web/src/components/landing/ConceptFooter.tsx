@@ -3,6 +3,7 @@ import { Logo } from '@/components/Logo'
 import { Icon } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { TAGLINE } from '@/lib/brand'
+import { websiteSiteCopy } from '@/lib/seo/copy'
 import { useAuth } from '@/lib/auth/AuthProvider'
 
 type ConceptTone = 'light' | 'blue' | 'navy'
@@ -24,7 +25,7 @@ export function ConceptFooter({ tone = 'light' }: { tone?: ConceptTone }) {
             <span className={cn('inline-flex rounded-lg p-2', dark && 'bg-white')}>
               <Logo className="h-16" />
             </span>
-            <p className={cn('mt-4 max-w-[34ch] text-sm font-semibold leading-relaxed', dark ? 'text-white/75' : 'text-navy-600')}>{TAGLINE}</p>
+            <p data-footer-tagline="true" className={cn('mt-4 max-w-[34ch] text-sm font-semibold leading-relaxed', dark ? 'text-white/75' : 'text-navy-600')}>{websiteSiteCopy('footer_tagline', TAGLINE)}</p>
           </div>
           <nav aria-label="Explore Mahadum">
             <h2 className={cn('font-display text-sm font-extrabold', dark ? 'text-[#ffb277]' : 'text-chore-700')}>Explore</h2>

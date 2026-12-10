@@ -15,7 +15,7 @@ if ($englishAvailable) {
 @endphp
 <div class="language-page">
 <section class="language-hero" aria-labelledby="language-title"><div class="language-wrap language-hero-inner">
- <div class="language-hero-copy"><p class="language-eyebrow">{{ $englishAvailable ? 'FOUR' : 'THREE' }} LANGUAGES. COUNTLESS CONNECTIONS.</p><h1 id="language-title">A new language.<br>A little closer <span>to your world.</span></h1><p class="language-hero-intro">Learn the language. Live the culture. Connect the generations.</p><p class="language-hero-body">Discover Yorùbá, Igbo, Hausa{{ $englishAvailable ? ' and English' : '' }} through short lessons, native voices and stories you can bring into everyday life.</p><a class="language-button language-button-accent" href="#choose-language">Find your language <span aria-hidden="true">↗</span></a><p class="language-hero-note">For families, individual learners and schools</p></div>
+ <div class="language-hero-copy"><p class="language-eyebrow">{{ $englishAvailable ? 'FOUR' : 'THREE' }} LANGUAGES. COUNTLESS CONNECTIONS.</p><h1 id="language-title">@if($siteDocument?->heading){{ $siteDocument->heading }}@else A new language.<br>A little closer <span>to your world.</span>@endif</h1><p class="language-hero-intro">{{ $siteDocument?->intro ?: 'Connecting Roots, Speaking Home' }}</p><p class="language-hero-body">Discover Yorùbá, Igbo, Hausa{{ $englishAvailable ? ' and English' : '' }} through short lessons, native voices and stories you can bring into everyday life.</p><a class="language-button language-button-accent" href="#choose-language">Find your language <span aria-hidden="true">↗</span></a><p class="language-hero-note">For families, individual learners and schools</p></div>
  <div class="language-hero-art" aria-hidden="true"><img src="/images/languages/yoruba-natural.webp" width="960" height="640" alt="" fetchpriority="high"><div class="language-hello"><span>ONE SMALL GREETING.</span><strong>So many ways to connect.</strong><div><span>Ẹ káàrọ̀</span><span>Ụtụtụ ọma</span><span>Ina kwana</span>@if($englishAvailable)<span>Good morning</span>@endif</div></div></div>
 </div></section>
 <section class="language-vote" aria-labelledby="language-vote-title">
@@ -25,11 +25,11 @@ if ($englishAvailable) {
    <h2 id="language-vote-title">Your language<br>could be <span>next.</span></h2>
    <p>Don’t see your language yet? Help decide what comes to Mahadum360 next. Vote for the language you want to learn and bring your community with you.</p>
    <a class="language-button language-vote-button" href="/vote">Vote for the next language <span aria-hidden="true">↗</span></a>
-   <p class="language-vote-note">One account. One vote. Verify your email to make it count.</p>
+   <p class="language-vote-note">One account. One vote. A confirmed one-month subscription makes it count.</p>
   </div>
   <div class="language-vote-community">
    <span class="language-vote-label">A SHARED GOAL. A NEW CONNECTION.</span>
-   <div class="language-vote-goal"><strong>{{ number_format(config('language-votes.target')) }}</strong><span>verified votes for a language<br>to get work started</span></div>
+   <div class="language-vote-goal"><strong>{{ number_format(config('language-votes.target')) }}</strong><span>valid paid votes for a language<br>to get work started</span></div>
    <div class="language-vote-options" aria-label="Some of the languages you can vote for">
     @foreach(array_slice(config('language-votes.languages'), 0, 6) as $candidate)
     <span>{{ $candidate }}</span>

@@ -73,7 +73,9 @@ class WebsiteEditorController extends Controller
             'title' => ['required', 'string', 'max:60'], 'description' => ['required', 'string', 'max:155'],
             'heading' => ['nullable', 'string', 'max:255'], 'intro' => ['nullable', 'string', 'max:3000'],
             'body' => ['nullable', 'string', 'max:30000'], 'author' => ['nullable', 'string', 'max:255'],
-            'published' => ['required', 'boolean'], 'content' => ['required', 'array:language,phrases,faqs,videos,levels,playlist_url'],
+            'published' => ['required', 'boolean'], 'content' => ['required', 'array:language,phrases,faqs,videos,levels,playlist_url,eyebrow,footer_tagline'],
+            'content.eyebrow' => ['nullable', 'string', 'max:120'],
+            'content.footer_tagline' => ['nullable', 'string', 'max:180'],
             'content.language' => ['nullable', Rule::in(['igbo', 'yoruba', 'hausa'])],
             'content.playlist_url' => ['nullable', 'url:https', 'regex:~^https://(?:www\.)?youtube\.com/playlist\?list=[a-zA-Z0-9_-]+$~'],
             'content.phrases' => ['present', 'array', 'max:30'],
@@ -97,6 +99,7 @@ class WebsiteEditorController extends Controller
             'content.videos.*.description' => ['required', 'string', 'max:1000'],
             'content.videos.*.upload_date' => ['required', 'date', 'before_or_equal:today'],
         ]);
+        $data['heading'] ??= '';
         $data['published_at'] = $data['published'] ? now() : null;
 
         return $data;

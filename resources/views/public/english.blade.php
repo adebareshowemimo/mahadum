@@ -1,8 +1,8 @@
 @extends('public.layout')
 @section('content')
 <p>English learning · Families and individual learners</p>
-<h1>Learn English with Mahadum360</h1>
-<p class="intro">Build confidence with short English lessons you can fit into your day.</p>
+<h1>{{ $siteDocument?->heading ?: 'Learn English with Mahadum360' }}</h1>
+<p class="intro">{{ $siteDocument?->intro ?: 'Build confidence with short English lessons you can fit into your day.' }}</p>
 @if($course)
 <a class="cta" href="/register?lang=english">Start English free</a>
 <a class="cta secondary" href="/pricing">Compare plans</a>

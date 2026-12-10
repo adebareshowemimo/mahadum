@@ -8,4 +8,4 @@ export const DISPLAY_NAME = 'Mahadum360'
 export const WORDMARK = 'Mahadum360'
 
 /** Canonical tagline — locked 2026-06-27. */
-export const TAGLINE = 'Learn the language. Live the culture. Connect the generations.'
+export const TAGLINE = 'Connecting Roots, Speaking Home'
