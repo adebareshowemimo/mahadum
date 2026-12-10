@@ -35,6 +35,7 @@ export function FamilyPage() {
   }
 
   const atLimit = family.learners.length >= family.child_limit
+  const childrenWithoutPin = family.learners.filter((learner) => learner.is_child && !learner.pin_protected)
 
   return (
     <div className="flex flex-col gap-8">
@@ -49,6 +50,14 @@ export function FamilyPage() {
           Add child
         </Button>
       </div>
+
+      {childrenWithoutPin.length > 0 && (
+        <Alert variant="warning">
+          {childrenWithoutPin.length} child profile{childrenWithoutPin.length === 1 ? ' needs' : 's need'} a parent PIN.
+          Set each PIN below, then open the child’s learning profile before handing over this device.
+          The adult account contains billing and contact details.
+        </Alert>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         {!!family.pending_study_rewards && <Alert variant="warning">{family.pending_study_rewards} study reward{family.pending_study_rewards === 1 ? '' : 's'} waiting for family coins. <Link to="/wallet" className="font-semibold underline">Check wallet</Link></Alert>}
@@ -81,13 +90,13 @@ export function FamilyPage() {
           <CardBody className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <Icon name="shield" className="text-muted" />
-              <Badge variant={family.learners.some((l) => l.pin_protected) ? 'success' : 'warning'}>
+              <Badge variant={childrenWithoutPin.length === 0 ? 'success' : 'warning'}>
                 {family.learners.filter((l) => l.pin_protected).length} of{' '}
                 {family.learners.filter((l) => l.is_child).length} protected
               </Badge>
             </div>
             <p className="text-sm text-muted">
-              Each child gets their own unique PIN — set it below to stop siblings switching into their profile.
+              Keep each parent PIN private. It is required to return from child learning to the adult account.
             </p>
           </CardBody>
         </Card>
