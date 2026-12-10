@@ -28,6 +28,23 @@ class EmailTemplateHtmlTest extends TestCase
         }
     }
 
+    public function test_every_registered_email_template_has_a_clean_preview(): void
+    {
+        $listed = collect($this->getJson('/api/v1/admin/email-templates')->assertOk()->json('data'))
+            ->pluck('key')->all();
+
+        foreach (array_keys(config('email_templates')) as $key) {
+            $this->assertContains($key, $listed);
+        }
+
+        foreach ($listed as $key) {
+            $preview = $this->getJson("/api/v1/admin/email-templates/{$key}/preview")->assertOk()->json('data');
+            $content = $preview['subject'].' '.$preview['html'];
+            $this->assertStringNotContainsString('mahadum.360', strtolower($content), $key);
+            $this->assertStringNotContainsString('MAHADUM360', $content, $key);
+        }
+    }
+
     public function test_admin_can_save_and_preview_a_rich_html_override(): void
     {
         $this->putJson('/api/v1/admin/email-templates/welcome', [

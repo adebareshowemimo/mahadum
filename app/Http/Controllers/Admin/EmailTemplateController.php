@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateEmailTemplateRequest;
 use App\Models\AssignmentSubmission;
 use App\Models\Chore;
+use App\Models\ClassAssignment;
+use App\Models\ClassAssignmentSubmission;
 use App\Models\CoursePracticeInvitation;
 use App\Models\EmailTemplateOverride;
 use App\Models\Invoice;
@@ -20,6 +22,7 @@ use App\Models\TelcoSubscription;
 use App\Models\User;
 use App\Notifications\AssignmentApproved;
 use App\Notifications\ChoreApproved;
+use App\Notifications\ClassAssignmentGraded;
 use App\Notifications\CoursePracticeInvitationNotification;
 use App\Notifications\InvoiceReceipt;
 use App\Notifications\NewDeviceAlert;
@@ -207,6 +210,10 @@ class EmailTemplateController extends Controller
 
         $submission = new AssignmentSubmission;
 
+        $classAssignment = (new ClassAssignment)->forceFill(['id' => 1, 'title' => 'Greetings in class']);
+        $classSubmission = (new ClassAssignmentSubmission)->forceFill(['id' => 1, 'passed' => true, 'coins_locked' => 0]);
+        $classSubmission->setRelation('classAssignment', $classAssignment);
+
         $practiceLesson = (new Lesson)->forceFill(['id' => 1, 'title' => 'Greetings at the market']);
         $practiceInvitation = (new CoursePracticeInvitation)->forceFill(['id' => 1]);
         $practiceInvitation->setRelation('inviter', $user);
@@ -231,6 +238,7 @@ class EmailTemplateController extends Controller
             'organization_seat_assigned' => fn () => (new OrganizationSeatAssigned($organization, 'school_admin'))->toMail($user),
             'chore_approved' => fn () => (new ChoreApproved($chore, 50))->toMail($user),
             'assignment_approved' => fn () => (new AssignmentApproved($submission, 30))->toMail($user),
+            'class_assignment_graded' => fn () => (new ClassAssignmentGraded($classSubmission, 0))->toMail($user),
             'support_reply' => fn () => (new SupportReply($ticket, 'Thanks for reaching out — try re-downloading the lesson from the offline tab; that should clear it up.'))->toMail($user),
             'course_practice_invitation' => fn () => (new CoursePracticeInvitationNotification($practiceInvitation, 'preview-token'))->toMail($user),
         ];
