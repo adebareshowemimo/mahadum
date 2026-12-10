@@ -66,27 +66,19 @@ class TeacherCsvImportTest extends TestCase
         $this->upload($school, "Name,Email\nAda,ada@example.com\n")->assertUnprocessable();
     }
 
-    public function test_imported_parent_accepts_once_keeps_family_and_appears_in_teacher_picker(): void
+    public function test_import_rejects_family_email_before_sending_teacher_invitation(): void
     {
         $school = $this->school();
-        $admin = auth()->user();
         $parent = $this->userWithRole('parent', ['email' => 'parent-csv@example.com', 'phone' => '+2348099991111'])->fresh();
         $family = Family::create(['owner_user_id' => $parent->id, 'name' => 'Existing family']);
         $csv = "Firstname,Lastname,Email,Phone\nTest,Parent,parent-csv@example.com,+2348031234567\n";
-        $this->upload($school, $csv)->assertOk()->assertJsonPath('data.created', 1);
-        $notification = Notification::sent(new AnonymousNotifiable, TeacherInvited::class)->sole();
-        $token = basename($notification->toMail((object) [])->actionUrl);
-        $this->actingAsUser($parent);
-        $this->postJson("/api/v1/teacher-invitations/{$token}/accept")->assertOk();
-        $this->postJson("/api/v1/teacher-invitations/{$token}/accept")->assertOk();
-        $this->assertTrue($parent->fresh()->hasAllRoles(['parent', 'teacher']));
+        $this->upload($school, $csv)->assertOk()->assertJsonPath('data.errors.0.row', 2)
+            ->assertSeeText('separate Teacher account');
+        $this->assertFalse($parent->fresh()->hasRole('teacher'));
         $this->assertSame($family->id, $parent->ownedFamilies()->sole()->id);
         $this->assertSame('+2348099991111', $parent->fresh()->phone);
-        $this->assertSame(1, OrganizationUser::where('organization_id', $school->id)->where('user_id', $parent->id)->count());
-        $this->actingAsUser($admin);
-        $this->upload($school, $csv)->assertOk()->assertJsonPath('data.created', 0)->assertJsonPath('data.skipped', 1);
-        $this->getJson("/api/v1/schools/{$school->id}/teacher-directory")->assertOk()->assertJsonPath('data.teachers.0.id', $parent->id);
-        $this->getJson("/api/v1/schools/{$school->id}/teachers")->assertOk()->assertJsonFragment(['id' => $parent->id]);
+        $this->assertDatabaseCount('teacher_invitations', 0);
+        Notification::assertNothingSent();
     }
 
     public function test_conflicting_membership_aborts_every_row_and_foreign_admin_and_teacher_cannot_import(): void

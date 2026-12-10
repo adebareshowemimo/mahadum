@@ -70,6 +70,9 @@ class TeacherCsvImporter
             Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
             foreach ($rows as &$row) {
                 $existing = User::whereRaw('LOWER(email) = ?', [$row['email']])->first();
+                if ($existing && TeacherInvitationService::isFamilyAccount($existing)) {
+                    $errors[] = ['row' => $row['row'], 'message' => TeacherInvitationService::familyAccountMessage()];
+                }
                 $membership = $existing ? OrganizationUser::where('organization_id', $organization->id)->where('user_id', $existing->id)->first() : null;
                 if ($membership && ($membership->role !== 'teacher' || $membership->status !== 'active')) {
                     $errors[] = ['row' => $row['row'], 'message' => 'Review this account’s existing school membership before inviting it.'];

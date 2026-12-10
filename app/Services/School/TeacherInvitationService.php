@@ -21,6 +21,7 @@ class TeacherInvitationService
             Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
             $email = strtolower(trim($email));
             $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
+            abort_if($existing && self::isFamilyAccount($existing), 422, self::familyAccountMessage());
             $membership = $existing ? OrganizationUser::where('organization_id', $organization->id)->where('user_id', $existing->id)->first() : null;
             abort_if($membership && ($membership->role !== 'teacher' || $membership->status !== 'active'), 422, 'Review this account’s existing school membership before inviting it.');
             if ($membership) {
@@ -63,6 +64,7 @@ class TeacherInvitationService
 
                 return $invitation->load('organization');
             }
+            abort_if(self::isFamilyAccount($user), 409, self::familyAccountMessage());
             abort_if($invitation->revoked_at || $invitation->expires_at->isPast(), 410, 'This invitation is no longer available.');
             abort_unless($invitation->organization->status === 'active', 409, 'This school is not active.');
             // The invitation issuer must still have authority when it is accepted.
@@ -80,5 +82,17 @@ class TeacherInvitationService
 
             return $invitation->load('organization');
         });
+    }
+
+    public static function isFamilyAccount(User $user): bool
+    {
+        return $user->hasRole('parent')
+            || in_array($user->signup_account_type, ['family', 'parent'], true)
+            || $user->ownedFamilies()->exists();
+    }
+
+    public static function familyAccountMessage(): string
+    {
+        return 'This is a Family account. Create a separate Teacher account with a different email address and ask the school to send a new invitation to that address.';
     }
 }
