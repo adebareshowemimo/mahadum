@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Support\ActiveChildProfile;
+use App\Support\ChildSafety;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,7 +11,7 @@ class RestrictChildProfile
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (ActiveChildProfile::id($request) !== null) {
+        if (ChildSafety::restricted($request)) {
             $path = $request->path();
             $blocked = ['family', 'wallet', 'billing', 'subscriptions', 'data-bundles', 'data-purchases',
                 'referral', 'reviews', 'plans', 'telco', 'payment', 'transactions', 'invoices',

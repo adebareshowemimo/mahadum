@@ -11,11 +11,10 @@ class SetChildPinRequest extends FormRequest
         return $this->user() !== null;
     }
 
-    /** `pin: null` clears the child's PIN (and un-protects the profile). */
     public function rules(): array
     {
         return [
-            'pin' => ['present', 'nullable', 'string', 'regex:/^\d{4,8}$/'],
+            'pin' => ['required', 'string', 'regex:/^\d{4,8}$/'],
         ];
     }
 }

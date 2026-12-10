@@ -103,6 +103,7 @@ class FamilyController extends Controller
             'age_band' => $request->input('age_band'),
             'target_language_id' => $request->input('target_language_id'),
             'learning_goal' => $request->input('learning_goal'),
+            'parental_pin' => Hash::make((string) $request->input('pin')),
         ]);
 
         FamilyMember::create([
@@ -238,16 +239,16 @@ class FamilyController extends Controller
 
         $pin = $request->input('pin');
         $wasProtected = $learner->parental_pin !== null;
-        $learner->update(['parental_pin' => $pin === null ? null : Hash::make($pin)]);
+        $learner->update(['parental_pin' => Hash::make($pin)]);
 
         $this->audit->record(
             'family.child_pin_set',
             $learner,
             ['pin_protected' => $wasProtected],
-            ['pin_protected' => $pin !== null],
+            ['pin_protected' => true],
         );
 
-        return response()->json(['data' => ['id' => $learner->id, 'pin_protected' => $pin !== null]]);
+        return response()->json(['data' => ['id' => $learner->id, 'pin_protected' => true]]);
     }
 
     /** COPPA applies under the configured minor age; otherwise general data-processing consent. */

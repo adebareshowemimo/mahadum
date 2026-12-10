@@ -6,16 +6,18 @@ import { cn } from '@/lib/cn'
 import { ApiError, profileApi, type LearnerProfile } from '@/lib/api'
 import { useActiveProfile } from '@/lib/profile/ActiveProfile'
 import { useAuth } from '@/lib/auth/AuthProvider'
+import { SetPinModal } from '@/components/family/SetPinModal'
 
 const PIN_LENGTH = 4
 
-/** Profile control; switching into or out of child mode remains PIN-gated. */
+/** Profile control; a parent PIN protects the return to adult mode. */
 export function ProfileSwitcher({ placement = 'topbar' }: { placement?: 'topbar' | 'sidebar' }) {
   const navigate = useNavigate()
   const { refresh } = useAuth()
   const { learners, activeLearner, setActiveLearner } = useActiveProfile()
   const [open, setOpen] = useState(false)
-  const [pending, setPending] = useState<LearnerProfile | null>(null)
+  const [pendingSetup, setPendingSetup] = useState<LearnerProfile | null>(null)
+  const [switchError, setSwitchError] = useState<string | null>(null)
   const [pendingExit, setPendingExit] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -30,12 +32,12 @@ export function ProfileSwitcher({ placement = 'topbar' }: { placement?: 'topbar'
 
   if (learners.length === 0) return null
 
-  async function enter(learner: LearnerProfile, pin?: string) {
-    await profileApi.switch(learner.id, pin, activeLearner?.id)
-    await refresh()
+  async function enter(learner: LearnerProfile) {
+    setSwitchError(null)
+    await profileApi.switch(learner.id)
     setActiveLearner(learner.id)
+    await refresh(true)
     setOpen(false)
-    setPending(null)
     navigate('/learn')
   }
 
@@ -44,18 +46,14 @@ export function ProfileSwitcher({ placement = 'topbar' }: { placement?: 'topbar'
       setOpen(false)
       return
     }
-    // A PIN is required for profiles the parent marked protected, and always
-    // when hopping from one already-active child profile to another sibling
-    // — otherwise an unprotected profile is a free door between kids sharing
-    // the device.
-    if (learner.is_child) setPending(learner)
-    else void enter(learner).catch(() => undefined)
+    if (learner.is_child && !learner.pin_protected) setPendingSetup(learner)
+    else void enter(learner).catch((err) => setSwitchError(err instanceof ApiError ? err.message : 'Could not open this profile.'))
   }
 
   async function exitToParent(pin: string) {
     await profileApi.exit(pin)
-    await refresh()
     setActiveLearner(null)
+    await refresh(true)
     setOpen(false)
     setPendingExit(false)
     navigate('/home')
@@ -91,6 +89,7 @@ export function ProfileSwitcher({ placement = 'topbar' }: { placement?: 'topbar'
           <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-subtle">
             Learner profiles
           </p>
+          {switchError && <p className="px-4 pb-2 text-xs text-danger">{switchError}</p>}
           <ul className="max-h-72 overflow-y-auto pb-1">
             {learners.filter((learner) => !activeLearner?.is_child || learner.id === activeLearner.id).map((learner) => {
               const active = learner.id === activeLearner?.id
@@ -137,11 +136,14 @@ export function ProfileSwitcher({ placement = 'topbar' }: { placement?: 'topbar'
         </div>
       )}
 
-      {pending && (
-        <PinModal
-          learner={pending}
-          onCancel={() => setPending(null)}
-          onConfirm={(pin) => enter(pending, pin)}
+      {pendingSetup && (
+        <SetPinModal
+          open
+          learnerId={pendingSetup.id}
+          learnerName={pendingSetup.display_name}
+          hasPin={false}
+          onClose={() => setPendingSetup(null)}
+          onSaved={() => void enter(pendingSetup).catch((err) => setSwitchError(err instanceof ApiError ? err.message : 'Could not open this profile.'))}
         />
       )}
       {pendingExit && activeLearner && (

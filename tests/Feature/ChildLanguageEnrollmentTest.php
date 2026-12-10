@@ -30,7 +30,7 @@ class ChildLanguageEnrollmentTest extends TestCase
         Course::create(['language_id' => $course->language_id, 'title' => 'Draft', 'is_published' => false]);
         $other = Language::create(['code' => 'yo', 'name' => 'Yoruba', 'is_active' => true]);
         Course::create(['language_id' => $other->id, 'title' => 'Other language', 'is_published' => true]);
-        $id = $this->postJson('/api/v1/family/children', ['display_name' => 'Igbo learner', 'target_language_id' => $course->language_id, 'consent' => true])
+        $id = $this->postJson('/api/v1/family/children', ['display_name' => 'Igbo learner', 'target_language_id' => $course->language_id, 'consent' => true, 'pin' => '1234'])
             ->assertCreated()->json('data.id');
         $this->assertSame($course->language_id, LearnerProfile::findOrFail($id)->target_language_id);
         $enrollment = Enrollment::where('learner_profile_id', $id)->sole();

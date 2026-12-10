@@ -13,6 +13,7 @@ use App\Services\Billing\EntitlementResolver;
 use App\Services\ConsumerAccess;
 use App\Services\UserAccountType;
 use App\Support\ActiveChildProfile;
+use App\Support\ChildSafety;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -40,8 +41,35 @@ class MeController extends Controller
                 'organizations' => [],
                 'active_organization_id' => null,
                 'active_child_profile_id' => $child->id,
+                'child_restricted' => true,
                 'subscription' => null,
                 'entitlements' => $entitlements->forLearner($child),
+            ]]);
+        }
+
+        if (ChildSafety::restricted($request)) {
+            $user = $request->user();
+            $learner = $user->learnerProfile?->load(['targetLanguage', 'profilePhoto', 'organization']);
+
+            return response()->json(['data' => [
+                'user' => [
+                    'id' => $user->id,
+                    'first_name' => $learner?->display_name ?? $user->first_name,
+                    'last_name' => '',
+                    'name' => $learner?->display_name ?? $user->first_name,
+                    'email' => '',
+                    'email_verified' => $user->hasVerifiedEmail(),
+                    'roles' => ['student'],
+                    'capabilities' => [],
+                ],
+                'families' => [],
+                'learner_profiles' => $learner ? [new LearnerProfileResource($learner)] : [],
+                'organizations' => [],
+                'active_organization_id' => null,
+                'active_child_profile_id' => null,
+                'child_restricted' => true,
+                'subscription' => null,
+                'entitlements' => $learner ? $entitlements->forLearner($learner) : $entitlements->fromPlan(null),
             ]]);
         }
 
@@ -85,6 +113,7 @@ class MeController extends Controller
             ])->values(),
             'active_organization_id' => app()->bound('currentTenantId') ? app('currentTenantId') : null,
             'active_child_profile_id' => ActiveChildProfile::id($request),
+            'child_restricted' => false,
             'subscription' => $subscription ? [
                 'id' => $subscription->id,
                 'status' => $subscription->status,

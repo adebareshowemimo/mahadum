@@ -105,7 +105,7 @@ export function useAddChild() {
 export function useSetChildPin() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ learnerId, pin }: { learnerId: number; pin: string | null }) =>
+    mutationFn: ({ learnerId, pin }: { learnerId: number; pin: string }) =>
       familyApi.setChildPin(learnerId, pin),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: familyKeys.family })

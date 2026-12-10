@@ -356,8 +356,8 @@ export const familyApi = {
     return data.data
   },
 
-  /** Set, change, or (with `pin: null`) clear one child's own PIN. */
-  async setChildPin(learnerId: number, pin: string | null): Promise<{ id: number; pin_protected: boolean }> {
+  /** Set or change one child's PIN. */
+  async setChildPin(learnerId: number, pin: string): Promise<{ id: number; pin_protected: boolean }> {
     const { data } = await api.put(`/family/children/${learnerId}/pin`, { pin })
     return data.data
   },
@@ -2045,14 +2045,12 @@ export const profileApi = {
   },
 
   /**
-   * Switch the active child learner profile. `pin` is required for pin-protected
-   * profiles, and whenever `fromLearnerId` names a different, already-active
-   * child (the API answers 403 `invalid_pin` otherwise).
+   * Enter child learning without exposing the parent PIN. Leaving an active
+   * child profile still requires the current child's parent PIN.
    */
-  async switch(learnerId: number, pin?: string, fromLearnerId?: number | null): Promise<{ active_learner_id: number }> {
+  async switch(learnerId: number, pin?: string): Promise<{ active_learner_id: number }> {
     const { data } = await api.post(`/profiles/${learnerId}/switch`, {
       ...(pin ? { pin } : {}),
-      ...(fromLearnerId ? { from_learner_id: fromLearnerId } : {}),
     })
     return data.data
   },

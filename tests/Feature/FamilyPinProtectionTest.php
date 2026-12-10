@@ -50,7 +50,7 @@ class FamilyPinProtectionTest extends TestCase
         $this->assertNotEquals($childA->fresh()->parental_pin, $childB->fresh()->parental_pin);
     }
 
-    public function test_parent_can_remove_a_childs_pin(): void
+    public function test_parent_cannot_remove_a_childs_pin_and_leave_the_profile_unprotected(): void
     {
         $parent = $this->actingAsUser($this->userWithRole('parent'));
         $child = $this->parentWithChild($parent);
@@ -59,10 +59,9 @@ class FamilyPinProtectionTest extends TestCase
         $this->assertNotNull($child->fresh()->parental_pin);
 
         $this->putJson("/api/v1/family/children/{$child->id}/pin", ['pin' => null])
-            ->assertOk()
-            ->assertJsonPath('data.pin_protected', false);
+            ->assertUnprocessable();
 
-        $this->assertNull($child->fresh()->parental_pin);
+        $this->assertNotNull($child->fresh()->parental_pin);
     }
 
     public function test_cannot_set_a_pin_for_another_familys_child(): void

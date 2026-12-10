@@ -235,13 +235,13 @@ function AddChildModal({ open, onClose }: { open: boolean; onClose: () => void }
   const { data: config } = useConfig()
   const languages = config?.languages ?? []
 
-  const [values, setValues] = useState({ display_name: '', date_of_birth: '', target_language_id: '', learning_goal: '' })
+  const [values, setValues] = useState({ display_name: '', date_of_birth: '', target_language_id: '', learning_goal: '', pin: '' })
   const [consent, setConsent] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
 
   function reset() {
-    setValues({ display_name: '', date_of_birth: '', target_language_id: '', learning_goal: '' })
+    setValues({ display_name: '', date_of_birth: '', target_language_id: '', learning_goal: '', pin: '' })
     setConsent(false)
     setFieldErrors({})
     setFormError(null)
@@ -257,6 +257,7 @@ function AddChildModal({ open, onClose }: { open: boolean; onClose: () => void }
         date_of_birth: values.date_of_birth || undefined,
         target_language_id: values.target_language_id ? Number(values.target_language_id) : undefined,
         learning_goal: values.learning_goal || undefined,
+        pin: values.pin,
         consent,
       })
       reset()
@@ -281,6 +282,17 @@ function AddChildModal({ open, onClose }: { open: boolean; onClose: () => void }
           onChange={(e) => setValues((v) => ({ ...v, display_name: e.target.value }))}
           error={fieldErrors.display_name}
           autoFocus
+          required
+        />
+        <Input
+          label="Parent PIN"
+          type="password"
+          inputMode="numeric"
+          maxLength={4}
+          value={values.pin}
+          onChange={(e) => setValues((v) => ({ ...v, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
+          error={fieldErrors.pin}
+          hint="Choose four digits privately. You will need this PIN to return from your child's learning space to the adult account."
           required
         />
         <Input

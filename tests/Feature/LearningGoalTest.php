@@ -75,7 +75,7 @@ class LearningGoalTest extends TestCase
         $parent = $this->actingAsUser($this->userWithRole('parent'));
         $this->parentWithChild($parent);
         $id = $this->postJson('/api/v1/family/children', [
-            'display_name' => 'Goal learner', 'learning_goal' => 'school', 'consent' => true,
+            'display_name' => 'Goal learner', 'learning_goal' => 'school', 'consent' => true, 'pin' => '1234',
         ])->assertCreated()->json('data.id');
         $this->assertSame('school', LearnerProfile::findOrFail($id)->learning_goal);
     }

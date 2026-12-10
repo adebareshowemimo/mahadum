@@ -37,7 +37,7 @@ interface AuthContextValue {
   /** True if the user holds any of the given roles. */
   hasRole: (...roles: Role[]) => boolean
   /** Force a refetch of /me (e.g. after profile changes). */
-  refresh: () => Promise<void>
+  refresh: (clearCachedIdentity?: boolean) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -125,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const status: AuthStatus = !hasToken
     ? 'unauthenticated'
-    : meQuery.isSuccess
+    : meQuery.isSuccess && meQuery.data != null
       ? 'authenticated'
       : meQuery.isError
         ? 'unauthenticated'
@@ -136,9 +136,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   )
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (clearCachedIdentity = false) => {
+    if (clearCachedIdentity) queryClient.setQueryData(ME_KEY, null)
     await meQuery.refetch()
-  }, [meQuery])
+  }, [meQuery, queryClient])
 
   const value = useMemo<AuthContextValue>(
     () => ({

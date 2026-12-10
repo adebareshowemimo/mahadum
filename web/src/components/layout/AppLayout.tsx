@@ -18,7 +18,7 @@ export function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const roles = user?.user.roles ?? []
-  const child = user?.active_child_profile_id != null || !!activeLearner?.is_child
+  const child = !!user?.child_restricted || user?.active_child_profile_id != null || !!activeLearner?.is_child
   const sections = visibleSections(roles, user?.user.capabilities, child)
   const childPaths = ['/learn', '/tasks', '/achievements', '/leaderboard', '/competitions']
   // Close the mobile drawer on navigation.
@@ -130,7 +130,7 @@ function Topbar({ onOpenDrawer }: { onOpenDrawer: () => void }) {
   const { theme, toggle } = useTheme()
   const { user } = useAuth()
   const { activeLearner } = useActiveProfile()
-  const child = user?.active_child_profile_id != null || !!activeLearner?.is_child
+  const child = !!user?.child_restricted || user?.active_child_profile_id != null || !!activeLearner?.is_child
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-surface/80 backdrop-blur">
@@ -198,8 +198,8 @@ function UserMenu() {
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
-  const child = user?.active_child_profile_id != null || !!activeLearner?.is_child
-  const name = child ? activeLearner!.display_name : user?.user.name ?? 'Account'
+  const child = !!user?.child_restricted || user?.active_child_profile_id != null || !!activeLearner?.is_child
+  const name = child ? activeLearner?.display_name ?? user?.user.name ?? 'Learner' : user?.user.name ?? 'Account'
 
   return (
     <div className="relative" ref={ref}>

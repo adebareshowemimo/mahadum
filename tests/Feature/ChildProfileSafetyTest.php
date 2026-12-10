@@ -9,8 +9,10 @@ use App\Models\LearnerProfile;
 use App\Models\LibrarySet;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\Plan;
 use App\Models\SchoolClass;
 use App\Models\Story;
+use App\Models\Subscription;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesContent;
 use Tests\TestCase;
@@ -24,6 +26,8 @@ class ChildProfileSafetyTest extends TestCase
         $this->seedRbac();
         $parent = $this->userWithRole('parent');
         $child = $this->parentWithChild($parent);
+        $plan = Plan::create(['code' => 'parent-safety-plan', 'name' => 'Family Plan']);
+        $subscription = Subscription::create(['subscriber_type' => $parent->getMorphClass(), 'subscriber_id' => $parent->id, 'plan_id' => $plan->id]);
         $language = Language::create(['code' => 'ig', 'name' => 'Igbo', 'script' => 'latin', 'is_active' => true]);
         $story = Story::create(['language_id' => $language->id, 'standalone_level' => 1, 'title' => 'Child safety story', 'age_band' => '0_5', 'format' => 'reading', 'price_minor' => Story::PRICE_MINOR, 'published_at' => now()]);
         $proverbs = LibrarySet::create(['kind' => 'proverb', 'language_id' => $language->id, 'title' => 'Igbo Proverbs', 'status' => 'published', 'owner_user_id' => $parent->id]);
@@ -32,12 +36,17 @@ class ChildProfileSafetyTest extends TestCase
         $this->withToken($parent->createToken('child-mode-test')->plainTextToken);
 
         $this->putJson("/api/v1/family/children/{$child->id}/pin", ['pin' => '1234'])->assertOk();
-        $this->postJson("/api/v1/profiles/{$child->id}/switch", ['pin' => '1234'])->assertOk();
+        $this->postJson("/api/v1/profiles/{$child->id}/switch")->assertOk();
         $this->getJson("/api/v1/library-sets?learner_id={$child->id}&kind=proverb")->assertOk()->assertJsonPath('data.0.id', $proverbs->id);
         $this->getJson("/api/v1/library-sets?learner_id={$child->id}&kind=trivia")->assertOk()->assertJsonPath('data.0.id', $trivia->id);
         $this->getJson("/api/v1/learning/stories?learner_id={$child->id}")->assertOk()->assertJsonPath('data.0.id', $story->id);
         $this->getJson('/api/v1/wallet')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
         $this->getJson('/api/v1/subscriptions')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
+        $this->postJson("/api/v1/subscriptions/{$subscription->id}/cancel")->assertForbidden()->assertJsonPath('error.code', 'parent_only');
+        $this->assertNull($subscription->fresh()->cancelled_at);
+        $this->getJson('/api/v1/referrals/summary')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
+        $this->getJson('/api/v1/referrals/activations')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
+        $this->getJson('/api/v1/reviews/pending')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
         $this->getJson('/api/v1/data-bundles')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
         $this->getJson('/api/v1/payouts')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
         $this->getJson('/api/v1/family')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
@@ -48,9 +57,13 @@ class ChildProfileSafetyTest extends TestCase
         $refreshed = $this->postJson('/api/v1/auth/refresh')->assertOk()->json('data.token');
         $this->withToken($refreshed);
         $this->getJson('/api/v1/wallet')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
-        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.active_child_profile_id', $child->id);
+        $me = $this->getJson('/api/v1/me')->assertOk()
+            ->assertJsonPath('data.active_child_profile_id', $child->id)
+            ->assertJsonPath('data.child_restricted', true)
+            ->assertJsonPath('data.user.email', '');
+        $this->assertStringNotContainsString($parent->email, $me->getContent());
         $self = LearnerProfile::create(['user_id' => $parent->id, 'display_name' => $parent->name, 'age_band' => 'adult']);
-        $this->postJson("/api/v1/profiles/{$self->id}/switch", ['from_learner_id' => $child->id])
+        $this->postJson("/api/v1/profiles/{$self->id}/switch")
             ->assertForbidden()->assertJsonPath('error.code', 'invalid_pin');
         $this->postJson('/api/v1/profiles/exit', ['pin' => '9999'])->assertForbidden();
         $this->getJson('/api/v1/wallet')->assertForbidden();
@@ -88,5 +101,53 @@ class ChildProfileSafetyTest extends TestCase
         $this->getJson('/api/v1/me')->assertOk()
             ->assertJsonPath('data.learner_profiles.0.school_name', 'A real school')
             ->assertJsonCount(0, 'data.organizations');
+    }
+
+    public function test_signed_in_minor_learner_cannot_open_parent_money_or_review_apis(): void
+    {
+        $this->seedRbac();
+        $minor = $this->userWithRole('student', ['date_of_birth' => now()->subYears(12)->toDateString()]);
+        LearnerProfile::create(['user_id' => $minor->id, 'display_name' => 'Young learner', 'date_of_birth' => $minor->date_of_birth]);
+        $plan = Plan::create(['code' => 'child-safety-plan', 'name' => 'Family Plan']);
+        $subscription = Subscription::create(['subscriber_type' => $minor->getMorphClass(), 'subscriber_id' => $minor->id, 'plan_id' => $plan->id]);
+        $this->withToken($minor->createToken('minor-safety-test')->plainTextToken);
+
+        $me = $this->getJson('/api/v1/me')->assertOk()
+            ->assertJsonPath('data.child_restricted', true)
+            ->assertJsonPath('data.user.email', '')
+            ->assertJsonPath('data.user.name', 'Young learner')
+            ->assertJsonPath('data.subscription', null)
+            ->assertJsonCount(0, 'data.families');
+        $this->assertStringNotContainsString($minor->email, $me->getContent());
+
+        foreach (['wallet', 'subscriptions', 'referrals/summary', 'referrals/activations', 'reviews/pending', 'family'] as $path) {
+            $this->getJson('/api/v1/'.$path)->assertForbidden()->assertJsonPath('error.code', 'parent_only');
+        }
+        $this->postJson("/api/v1/subscriptions/{$subscription->id}/cancel")->assertForbidden()->assertJsonPath('error.code', 'parent_only');
+        $this->assertNull($subscription->fresh()->cancelled_at);
+    }
+
+    public function test_student_without_recorded_age_is_not_treated_as_a_verified_adult(): void
+    {
+        $this->seedRbac();
+        $student = $this->userWithRole('student');
+        LearnerProfile::create(['user_id' => $student->id, 'display_name' => 'Learner']);
+        $this->withToken($student->createToken('unknown-age-safety-test')->plainTextToken);
+
+        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.child_restricted', true);
+        $this->getJson('/api/v1/referrals/activations')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
+    }
+
+    public function test_verified_adult_direct_learner_keeps_own_billing_access(): void
+    {
+        $this->seedRbac();
+        $adult = $this->userWithRole('student', ['date_of_birth' => now()->subYears(25)->toDateString()]);
+        LearnerProfile::create(['user_id' => $adult->id, 'display_name' => 'Adult learner', 'date_of_birth' => $adult->date_of_birth]);
+        $this->withToken($adult->createToken('adult-learner-safety-test')->plainTextToken);
+
+        $this->getJson('/api/v1/me')->assertOk()
+            ->assertJsonPath('data.child_restricted', false)
+            ->assertJsonPath('data.user.email', $adult->email);
+        $this->getJson('/api/v1/subscriptions')->assertOk();
     }
 }

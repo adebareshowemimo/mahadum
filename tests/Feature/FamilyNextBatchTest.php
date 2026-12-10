@@ -29,7 +29,7 @@ class FamilyNextBatchTest extends TestCase
         $lesson = $this->publishedLesson();
         $id = $this->postJson('/api/v1/family/children', [
             'display_name' => 'Learner', 'target_language_id' => $lesson->courseLevel->course->language_id,
-            'consent' => true,
+            'consent' => true, 'pin' => '1234',
         ])->assertCreated()->json('data.id');
         $this->assertDatabaseHas('enrollments', ['learner_profile_id' => $id, 'course_id' => $lesson->courseLevel->course_id]);
         $this->getJson("/api/v1/family/children/{$id}")->assertOk()->assertJsonPath('data.target_language', 'ig');

@@ -3,9 +3,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { AppLayout } from './AppLayout'
 
-const profile = vi.hoisted(() => ({ child: false }))
-vi.mock('@/lib/auth/AuthProvider', () => ({ useAuth: () => ({ user: { user: { name: 'Parent', first_name: 'Parent', email: 'parent@example.test', roles: ['parent'], capabilities: [] }, organizations: [] } }) }))
-vi.mock('@/lib/profile/ActiveProfile', () => ({ useActiveProfile: () => ({ activeLearner: profile.child ? { id: 2, display_name: 'Tosin', is_child: true } : null }) }))
+const profile = vi.hoisted(() => ({ child: false, directMinor: false }))
+vi.mock('@/lib/auth/AuthProvider', () => ({ useAuth: () => ({ user: { user: { name: 'Parent', first_name: 'Parent', email: 'parent@example.test', roles: ['parent'], capabilities: [] }, organizations: [], child_restricted: profile.directMinor } }) }))
+vi.mock('@/lib/profile/ActiveProfile', () => ({ useActiveProfile: () => ({ activeLearner: profile.child ? { id: 2, display_name: 'Tosin', is_child: true } : profile.directMinor ? { id: 3, display_name: 'Young learner', is_child: false } : null }) }))
 vi.mock('@/lib/theme', () => ({ useTheme: () => ({ theme: 'light', toggle: vi.fn() }) }))
 vi.mock('@/lib/nav/navigation', () => ({ visibleSections: () => [] }))
 vi.mock('@/components/layout/ProfileSwitcher', () => ({ ProfileSwitcher: () => null }))
@@ -68,5 +68,23 @@ describe('child account menu', () => {
     expect(screen.queryByText('Parent')).not.toBeInTheDocument()
     expect(screen.queryByText('parent@example.test')).not.toBeInTheDocument()
     profile.child = false
+  })
+
+  it('blocks an independently signed-in minor from billing and hides the account email', () => {
+    profile.directMinor = true
+    render(
+      <MemoryRouter initialEntries={['/billing']}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="/billing" element={<h1>Billing</h1>} />
+            <Route path="/learn" element={<h1>Child learning</h1>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('heading', { name: 'Child learning' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Young learner/ }))
+    expect(screen.queryByText('parent@example.test')).not.toBeInTheDocument()
+    profile.directMinor = false
   })
 })

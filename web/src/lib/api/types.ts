@@ -125,6 +125,7 @@ export interface Me {
   organizations: OrganizationMembership[]
   active_organization_id: number | null
   active_child_profile_id?: number | null
+  child_restricted?: boolean
   subscription: SubscriptionInfo | null
   entitlements: Entitlements
 }
@@ -368,6 +369,7 @@ export interface StudentAnalytics {
 
 export interface AddChildInput {
   display_name: string
+  pin: string
   date_of_birth?: string
   age_band?: string
   target_language_id?: number
