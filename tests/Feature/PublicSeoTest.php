@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\GuideFaq;
 use App\Models\GuideVideo;
 use App\Models\Language;
 use App\Models\PublicDocument;
@@ -66,7 +67,7 @@ class PublicSeoTest extends TestCase
     public function test_all_content_pages_use_built_website_header_footer_and_styles(): void
     {
         PublicDocument::create($this->guide());
-        foreach (['/languages', '/learn-igbo', '/learn-yoruba', '/learn-hausa', '/guides', '/guides/greetings', '/vote'] as $path) {
+        foreach (['/languages', '/learn-igbo', '/learn-yoruba', '/learn-hausa', '/learn-english', '/guides', '/faq', '/guides/greetings', '/vote'] as $path) {
             $this->get($path)->assertOk()
                 ->assertSee('<header>Shared website navigation</header>', false)
                 ->assertSee('<footer>Shared website footer</footer>', false)
@@ -86,6 +87,8 @@ class PublicSeoTest extends TestCase
             ->assertSee('THREE LANGUAGES')->assertDontSee('Start English free')
             ->assertDontSee('FOUR LANGUAGES')->assertDontSee('and English through short lessons')
             ->assertDontSee('Choose Igbo, Yorùbá, Hausa or English');
+        $this->get('/learn-english')->assertOk()->assertSee('English lessons are being prepared')
+            ->assertDontSee('Start English free');
         $this->getJson('/api/v1/config')->assertOk()->assertJsonMissing(['code' => 'en']);
         $this->seed(LanguageSeeder::class);
         $this->assertFalse($english->fresh()->is_active);
@@ -93,12 +96,25 @@ class PublicSeoTest extends TestCase
         $english->update(['is_active' => true]);
         $this->get('/languages')->assertOk()
             ->assertSee('FOUR LANGUAGES')->assertSee('Start English free')
-            ->assertSee('/register?lang=english')
+            ->assertSee('/learn-english')
             ->assertSee('Choose Igbo, Yorùbá, Hausa or English');
+        $this->get('/learn-english')->assertOk()->assertSee('Start English free')
+            ->assertSee('Greetings')->assertSee('rel="canonical" href="https://mahadum360.com/learn-english"', false);
         $this->getJson('/api/v1/config')->assertOk()->assertJsonFragment(['code' => 'en']);
 
         $level->lessons()->update(['published_at' => null]);
         $this->get('/languages')->assertOk()->assertDontSee('Start English free');
+        $this->get('/learn-english')->assertOk()->assertDontSee('Start English free');
+    }
+
+    public function test_faq_shows_only_visible_managed_answers(): void
+    {
+        GuideFaq::create(['question' => 'How do I start?', 'answer' => 'Choose a course.', 'sort_order' => 1, 'is_visible' => true]);
+        GuideFaq::create(['question' => 'Hidden question?', 'answer' => 'Do not publish.', 'sort_order' => 2, 'is_visible' => false]);
+
+        $this->get('/faq')->assertOk()->assertSee('How do I start?')->assertSee('Choose a course.')
+            ->assertDontSee('Hidden question?')->assertSee('FAQPage')
+            ->assertSee('rel="canonical" href="https://mahadum360.com/faq"', false);
     }
 
     public function test_missing_chrome_build_returns_service_unavailable(): void
@@ -138,7 +154,8 @@ class PublicSeoTest extends TestCase
         $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
         $xml = simplexml_load_string($response->getContent());
         $this->assertNotFalse($xml);
-        $response->assertSee('https://mahadum360.com'.$guide->path)->assertSee('/learn-hausa')->assertDontSee('/guides/draft')->assertDontSee('/home');
+        $response->assertSee('https://mahadum360.com'.$guide->path)->assertSee('/learn-hausa')
+            ->assertSee('/learn-english')->assertSee('/faq')->assertDontSee('/guides/draft')->assertDontSee('/home');
         $this->get('/guides/draft')->assertNotFound();
         $this->get('/robots.txt')->assertOk()->assertSee('Sitemap: https://mahadum360.com/sitemap.xml')->assertSee('Disallow: /school$')->assertDontSee('Disallow: /schools');
         $this->get('/llms.txt')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8');

@@ -35,6 +35,7 @@ export function ConceptFooter({ tone = 'light' }: { tone?: ConceptTone }) {
               <Link className="inline-flex min-h-11 items-center hover:underline" to="/about">About us</Link>
               <Link className="inline-flex min-h-11 items-center hover:underline" to="/pricing">Pricing</Link>
               <a className="inline-flex min-h-11 items-center hover:underline" href="/guides">Language guides</a>
+              <a className="inline-flex min-h-11 items-center hover:underline" href="/faq">FAQ</a>
               <a className="inline-flex min-h-11 items-center hover:underline" href="/vote">Vote for the next language</a>
               <Link className="inline-flex min-h-11 items-center hover:underline" to={accountLink.to}>
                 {accountLink.label}
@@ -68,7 +69,7 @@ export function ConceptFooter({ tone = 'light' }: { tone?: ConceptTone }) {
             © Mahadum360, RC 9601595. · {new Date().getFullYear()} · Lagos, Nigeria
           </p>
           <p className={cn('text-xs font-semibold', dark ? 'text-white/60' : 'text-navy-500')}>
-            <a href="/learn-yoruba" className="hover:underline">Yorùbá</a> · <a href="/learn-igbo" className="hover:underline">Igbo</a> · <a href="/learn-hausa" className="hover:underline">Hausa</a> · English
+            <a href="/learn-yoruba" className="hover:underline">Yorùbá</a> · <a href="/learn-igbo" className="hover:underline">Igbo</a> · <a href="/learn-hausa" className="hover:underline">Hausa</a> · <a href="/learn-english" className="hover:underline">English</a>
           </p>
           <button
             type="button"

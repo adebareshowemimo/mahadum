@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\GuideFaq;
 use App\Models\GuideVideo;
 use App\Models\Language;
+use App\Models\Course;
 use App\Models\PublicDocument;
 use App\Services\PublicSeo;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,33 @@ class PublicContentController extends Controller
         }
 
         return $this->page($document->path, 'public.language', ['document' => $document, 'content' => $content, 'language' => $language, 'languages' => $this->languagesList()], $schema);
+    }
+
+    public function english(): Response
+    {
+        $course = Course::query()->whereHas('language', fn ($q) => $q->where('code', 'en')->where('is_active', true))
+            ->where('is_published', true)
+            ->whereHas('levels', fn ($q) => $q->where('is_free', true)
+                ->whereHas('lessons', fn ($lessons) => $lessons->whereNotNull('published_at')))
+            ->with(['levels' => fn ($q) => $q->where('is_free', true)->orderBy('position')
+                ->with(['lessons' => fn ($lessons) => $lessons->whereNotNull('published_at')->orderBy('position')])])
+            ->first();
+
+        return $this->page('/learn-english', 'public.english', ['course' => $course]);
+    }
+
+    public function faq(): Response
+    {
+        $faqs = GuideFaq::query()->where('is_visible', true)->orderBy('sort_order')->orderBy('id')->get();
+        $schema = $faqs->isEmpty() ? [] : [[
+            '@context' => 'https://schema.org', '@type' => 'FAQPage',
+            'mainEntity' => $faqs->map(fn ($faq) => [
+                '@type' => 'Question', 'name' => $faq->question,
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq->answer],
+            ])->all(),
+        ]];
+
+        return $this->page('/faq', 'public.faq', ['faqs' => $faqs], $schema);
     }
 
     public function guides(): Response
@@ -115,7 +143,7 @@ class PublicContentController extends Controller
 
     public function llms(): Response
     {
-        return response("# Mahadum360\n\nNigerian language learning for families and schools. Five-minute Igbo, Yorùbá, Hausa and English lessons with native voices and stories. Level 0 is free; paid plans unlock Level 1 and above.\n\n## Pages\n- [Languages](https://mahadum360.com/languages)\n- [Igbo](https://mahadum360.com/learn-igbo)\n- [Yorùbá](https://mahadum360.com/learn-yoruba)\n- [Hausa](https://mahadum360.com/learn-hausa)\n- [Guides](https://mahadum360.com/guides)\n- [Pricing](https://mahadum360.com/pricing)\n- [Contact](https://mahadum360.com/contact)\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        return response("# Mahadum360\n\nNigerian language learning for families and schools. Five-minute Igbo, Yorùbá, Hausa and English lessons with native voices and stories. Level 0 is free; paid plans unlock Level 1 and above.\n\n## Pages\n- [Languages](https://mahadum360.com/languages)\n- [Igbo](https://mahadum360.com/learn-igbo)\n- [Yorùbá](https://mahadum360.com/learn-yoruba)\n- [Hausa](https://mahadum360.com/learn-hausa)\n- [English](https://mahadum360.com/learn-english)\n- [FAQ](https://mahadum360.com/faq)\n- [Guides](https://mahadum360.com/guides)\n- [Pricing](https://mahadum360.com/pricing)\n- [Contact](https://mahadum360.com/contact)\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     /** @return array<string, string> */
