@@ -37,12 +37,10 @@ class MonnifyGateway implements PaymentGateway
                 'paymentReference' => $reference,
                 'paymentDescription' => ($metadata['purpose'] ?? null) === 'data_bundle'
                     ? 'Mahadum360 mobile data purchase'
-                    : 'MAHADUM.360 payment',
+                    : 'Mahadum360 payment',
                 'currencyCode' => 'NGN',
                 'contractCode' => $this->contractCode,
-                'redirectUrl' => ($metadata['purpose'] ?? null) === 'data_bundle'
-                    ? rtrim((string) config('app.url'), '/').'/billing/data/status'
-                    : (string) config('app.url'),
+                'redirectUrl' => ReturnUrl::fromMetadata($metadata),
                 'metadata' => $metadata,
             ])
             ->throw()

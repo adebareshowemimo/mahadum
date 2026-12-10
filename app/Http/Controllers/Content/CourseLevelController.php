@@ -51,15 +51,13 @@ class CourseLevelController extends Controller
         return response()->json(null, 204);
     }
 
-    /**
-     * Persist a new level order for the course. `order` is the full list of
-     * level ids in their desired sequence; positions are reassigned 1..n.
-     */
+    /** Persist the full level order without shifting an existing Level 0 to 1. */
     public function reorder(ReorderLevelsRequest $request, Course $course): AnonymousResourceCollection
     {
         DB::transaction(function () use ($request, $course) {
+            $firstPosition = (int) $course->levels()->min('position') === 0 ? 0 : 1;
             foreach ($request->input('order') as $index => $levelId) {
-                $course->levels()->whereKey($levelId)->update(['position' => $index + 1]);
+                $course->levels()->whereKey($levelId)->update(['position' => $index + $firstPosition]);
             }
         });
 

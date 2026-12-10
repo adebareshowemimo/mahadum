@@ -19,7 +19,7 @@ export function PromoCodesPage() {
     const url = new URL(promo.target?.startsWith('school_') || ((promo.target ?? 'all') === 'all' && promo.applicable_tier === 'school') ? '/invoices' : '/billing', window.location.origin)
     url.searchParams.set('promo', promo.code)
     try {
-      if (share && navigator.share) await navigator.share({ title: 'MAHADUM.360 promo code', text: `Use ${promo.code} at checkout`, url: url.href })
+      if (share && navigator.share) await navigator.share({ title: 'Mahadum360 promo code', text: `Use ${promo.code} at checkout`, url: url.href })
       else await navigator.clipboard.writeText(share ? url.href : promo.code)
       setActionNotice(share ? 'Promo link ready to share.' : 'Promo code copied.')
     } catch { setActionNotice('Could not copy or share. Please try again.') }

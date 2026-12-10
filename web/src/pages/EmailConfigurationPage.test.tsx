@@ -18,7 +18,7 @@ const base = {
   username: null,
   password_set: false,
   from_address: 'hello@example.com',
-  from_name: 'MAHADUM.360',
+  from_name: 'Mahadum360',
   delivery_enabled: false,
   queue_connection: 'database',
   pending_jobs: 4,

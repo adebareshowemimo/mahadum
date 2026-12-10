@@ -24,7 +24,7 @@ class TeacherInvited extends Notification implements ShouldQueue
         return (new MailMessage)->subject('Your teaching invitation to '.$this->invitation->organization->name)
             ->greeting('Hello '.$this->invitation->name)
             ->line('A school administrator has invited you to teach at '.$this->invitation->organization->name.'.')
-            ->line('Sign in or create an account with this email address, verify your email, then accept the invitation. Your existing family profiles are kept.')
+            ->line('Sign in or create a Teacher account with this email address, verify your email, then accept the invitation. Family accounts need a separate Teacher account with a different email address.')
             ->action('Review teaching invitation', rtrim((string) config('app.frontend_url'), '/').'/teacher-invitations/'.$this->plainToken)
             ->line('This invitation expires in seven days.');
     }

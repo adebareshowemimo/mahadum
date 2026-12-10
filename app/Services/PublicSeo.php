@@ -18,6 +18,12 @@ class PublicSeo
 
     public const ORIGIN = 'https://mahadum360.com';
 
+    public function footerTagline(): string
+    {
+        return trim((string) (data_get($this->documents()->firstWhere('path', '/'), 'content.footer_tagline')
+            ?: 'Connecting Roots, Speaking Home'));
+    }
+
     /** @return array<string, array{title: string, description: string}> */
     public function pages(): array
     {
@@ -35,7 +41,7 @@ class PublicSeo
         return [
             '@context' => 'https://schema.org', '@type' => 'Organization', '@id' => self::ORIGIN.'/#organization',
             'name' => 'Mahadum360', 'url' => self::ORIGIN.'/',
-            'logo' => self::ORIGIN.'/images/m360_logo_official.png',
+            'logo' => self::ORIGIN.'/images/m360_logo_transparent.png',
             'description' => 'Igbo, Yorùbá, Hausa and English lessons for families and schools. Start free with Level 0.',
             'sameAs' => ['https://www.youtube.com/@mahadum360', 'https://www.instagram.com/mahadum360/', 'https://www.facebook.com/Mahadum360/'],
             'contactPoint' => ['@type' => 'ContactPoint', 'contactType' => 'customer support', 'email' => 'Partnerships@Mahadum360.com', 'telephone' => '+2349028111111'],
@@ -70,9 +76,12 @@ class PublicSeo
         foreach ($schema as $item) {
             $head .= '<script type="application/ld+json">'.json_encode($item, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR).'</script>';
         }
-        $head .= '<script id="public-page-metadata" type="application/json">'.json_encode($this->pages(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR).'</script>';
+        $pages = $this->pages();
+        $pages[$path] = $meta;
+        $head .= '<script id="public-page-metadata" type="application/json">'.json_encode($pages, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR).'</script>';
         $copies = $this->documents()->where('kind', 'page')->mapWithKeys(fn ($page) => [$page->path => ['heading' => $page->heading, 'intro' => $page->intro]])->all();
         $head .= '<script id="public-page-copy" type="application/json">'.json_encode($copies, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR).'</script>';
+        $head .= '<script id="public-site-copy" type="application/json">'.json_encode(['footer_tagline' => $this->footerTagline()], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR).'</script>';
 
         return $head;
     }
@@ -87,8 +96,15 @@ class PublicSeo
         if ($copy?->intro) {
             $html = preg_replace_callback('~(<p\\b(?=[^>]*data-public-intro)[^>]*>).*?(</p>)~s', fn ($match) => $match[1].htmlspecialchars($copy->intro, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').$match[2], $html, 1);
         }
+        $html = $this->replaceFooterTagline($html);
         $html = preg_replace('~<title>.*?</title>|<meta\b[^>]*(?:name="(?:description|robots|twitter:[^"]+)"|property="og:[^"]+")[^>]*>|<link\b[^>]*rel="canonical"[^>]*>|<script\b[^>]*type="application/ld\+json"[^>]*>.*?</script>~si', '', $html);
 
         return str_replace('</head>', $this->head($path, $meta, index: $index).'</head>', $html);
+    }
+
+    public function replaceFooterTagline(string $html): string
+    {
+        return preg_replace_callback('~(<p\b(?=[^>]*data-footer-tagline)[^>]*>).*?(</p>)~s',
+            fn ($match) => $match[1].htmlspecialchars($this->footerTagline(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').$match[2], $html) ?? $html;
     }
 }

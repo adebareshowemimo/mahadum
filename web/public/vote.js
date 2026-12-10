@@ -78,7 +78,7 @@
     const signedIn = Boolean(token());
     document.getElementById('vote-dialog-description').textContent = signedIn
       ? 'Each account gets one vote. Once recorded, your choice cannot be changed here.'
-      : 'Create an account to save this choice, then verify your email to make it count. Each account gets one vote.';
+      : 'Create an account to save this choice. It counts after a paid 1-month subscription is confirmed.';
     document.getElementById('vote-dialog-auth').hidden = signedIn;
     confirm.textContent = signedIn ? 'Confirm my vote →' : 'Continue to sign up →';
     confirm.disabled = false;
@@ -128,20 +128,25 @@
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         markRecorded();
-        const card = cards.find(item => item.dataset.language === submitted.language);
-        if (card) {
-          const count = Number(card.dataset.count) + 1;
-          const target = Number(card.dataset.target);
-          card.dataset.count = String(count);
-          card.querySelector('.vote-count').textContent = `${count.toLocaleString()} of ${target.toLocaleString()} votes`;
-          card.querySelector('progress').value = Math.min(target, count);
-          card.querySelector('.vote-percent').textContent = `${Math.round(Math.min(100, count / Math.max(1, target) * 100) * 10) / 10}% of goal`;
-          card.querySelector('[data-vote]').textContent = 'Your vote is counted ✓';
+        if (data.counted === true) {
+          const card = cards.find(item => item.dataset.language === submitted.language);
+          if (card) {
+            const count = Number(card.dataset.count) + 1;
+            const target = Number(card.dataset.target);
+            card.dataset.count = String(count);
+            card.querySelector('.vote-count').textContent = `${count.toLocaleString()} of ${target.toLocaleString()} votes`;
+            card.querySelector('progress').value = Math.min(target, count);
+            card.querySelector('.vote-percent').textContent = `${Math.round(Math.min(100, count / Math.max(1, target) * 100) * 10) / 10}% of goal`;
+            card.querySelector('[data-vote]').textContent = 'Your vote is counted ✓';
+          }
+          const total = document.getElementById('vote-total-count');
+          total.textContent = (Number(total.textContent.replace(/[^0-9]/g, '')) + 1).toLocaleString();
+        } else {
+          const card = cards.find(item => item.dataset.language === submitted.language);
+          if (card) card.querySelector('[data-vote]').textContent = 'Your choice is saved ✓';
         }
-        const total = document.getElementById('vote-total-count');
-        total.textContent = (Number(total.textContent.replace(/[^0-9]/g, '')) + 1).toLocaleString();
         closeDialog();
-        announce(submitted.language === 'Other' ? `Thank you! Your suggestion for ${submitted.otherLanguage} has been recorded for the team to review.` : `Thank you! Your vote for ${submitted.language} has been counted.`, true);
+        announce(data.message || 'Your choice is saved. It counts after a paid 1-month subscription is confirmed.', true);
         filterAndSort();
         return;
       }

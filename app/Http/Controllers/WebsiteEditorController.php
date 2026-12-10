@@ -73,7 +73,9 @@ class WebsiteEditorController extends Controller
             'title' => ['required', 'string', 'max:60'], 'description' => ['required', 'string', 'max:155'],
             'heading' => ['nullable', 'string', 'max:255'], 'intro' => ['nullable', 'string', 'max:3000'],
             'body' => ['nullable', 'string', 'max:30000'], 'author' => ['nullable', 'string', 'max:255'],
-            'published' => ['required', 'boolean'], 'content' => ['required', 'array:language,phrases,faqs,videos,levels,playlist_url'],
+            'published' => ['required', 'boolean'], 'content' => ['required', 'array:language,phrases,faqs,videos,levels,playlist_url,eyebrow,footer_tagline'],
+            'content.eyebrow' => ['nullable', 'string', 'max:120'],
+            'content.footer_tagline' => ['nullable', 'string', 'max:180'],
             'content.language' => ['nullable', Rule::in(['igbo', 'yoruba', 'hausa'])],
             'content.playlist_url' => ['nullable', 'url:https', 'regex:~^https://(?:www\.)?youtube\.com/playlist\?list=[a-zA-Z0-9_-]+$~'],
             'content.phrases' => ['present', 'array', 'max:30'],
@@ -97,6 +99,7 @@ class WebsiteEditorController extends Controller
             'content.videos.*.description' => ['required', 'string', 'max:1000'],
             'content.videos.*.upload_date' => ['required', 'date', 'before_or_equal:today'],
         ]);
+        $data['heading'] ??= '';
         $data['published_at'] = $data['published'] ? now() : null;
 
         return $data;
@@ -105,7 +108,7 @@ class WebsiteEditorController extends Controller
     public function reports(Request $request): JsonResponse
     {
         abort_unless($request->user()?->hasRole('super_admin'), 403);
-        $votes = DB::table('language_votes')->select('language', 'other_language', DB::raw('COUNT(*) as total'))->groupBy('language', 'other_language')->orderBy('language')->get();
+        $votes = app(\App\Services\LanguageVoteEligibility::class)->totals();
         $sources = DB::table('discovery_events')->join('users', 'users.id', '=', 'discovery_events.user_id')
             ->select('users.utm_source', 'users.utm_medium', 'users.utm_campaign', 'discovery_events.name', DB::raw('COUNT(*) as total'))
             ->groupBy('users.utm_source', 'users.utm_medium', 'users.utm_campaign', 'discovery_events.name')->get();
@@ -120,7 +123,7 @@ class WebsiteEditorController extends Controller
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, ['Language', 'Other language', 'Votes'], escape: '');
-            foreach (DB::table('language_votes')->select('language', 'other_language', DB::raw('COUNT(*) as total'))->groupBy('language', 'other_language')->orderBy('language')->get() as $row) {
+            foreach (app(\App\Services\LanguageVoteEligibility::class)->totals() as $row) {
                 $other = (string) $row->other_language;
                 if (preg_match('/^[=+@\-\t\r]/', $other)) {
                     $other = "'".$other;
@@ -129,5 +132,39 @@ class WebsiteEditorController extends Controller
             }
             fclose($handle);
         }, 'language-votes.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function futureLanguageRows(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('future_language_purchases as purchases')
+            ->join('users', 'users.id', '=', 'purchases.user_id')
+            ->select('purchases.id', 'purchases.language', 'purchases.status', 'purchases.amount_minor',
+                'purchases.currency', 'purchases.paid_at', 'purchases.access_starts_at', 'purchases.access_ends_at',
+                'users.id as user_id', 'users.first_name', 'users.last_name', 'users.email')
+            ->orderByDesc('purchases.id');
+    }
+
+    public function futureLanguagePurchases(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->hasRole('super_admin'), 403);
+
+        return response()->json(['data' => $this->futureLanguageRows()->paginate(50)]);
+    }
+
+    public function futureLanguagePurchasesCsv(Request $request): StreamedResponse
+    {
+        abort_unless($request->user()?->hasRole('super_admin'), 403);
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Purchase ID', 'Account ID', 'Name', 'Email', 'Language', 'Status', 'Amount NGN', 'Paid at', 'Starts at', 'Ends at'], escape: '');
+            foreach ($this->futureLanguageRows()->cursor() as $row) {
+                $values = [$row->id, $row->user_id, trim($row->first_name.' '.$row->last_name), $row->email,
+                    $row->language, $row->status, $row->amount_minor / 100, $row->paid_at,
+                    $row->access_starts_at, $row->access_ends_at];
+                fputcsv($handle, array_map(fn ($value) => is_string($value) && preg_match('/^[=+@\-\t\r]/', $value) ? "'".$value : $value, $values), escape: '');
+            }
+            fclose($handle);
+        }, 'future-language-purchases.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

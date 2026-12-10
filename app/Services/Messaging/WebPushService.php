@@ -66,7 +66,7 @@ class WebPushService
             $report = $client->sendOneNotification(Subscription::create([
                 'endpoint' => $subscription->endpoint,
                 'keys' => ['p256dh' => $subscription->public_key, 'auth' => $subscription->auth_key],
-            ]), json_encode(['title' => 'MAHADUM.360', 'body' => 'You have a new update.', 'data' => ['url' => '/notifications']], JSON_THROW_ON_ERROR));
+            ]), json_encode(['title' => 'Mahadum360', 'body' => 'You have a new update.', 'data' => ['url' => '/notifications']], JSON_THROW_ON_ERROR));
             if ($report->isSubscriptionExpired()) {
                 $subscription->delete();
             } elseif (! $report->isSuccess()) {

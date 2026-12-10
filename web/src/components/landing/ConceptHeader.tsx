@@ -16,6 +16,7 @@ const SITE_NAV = [
   { to: '/institutions', label: 'Institutions' },
   { to: '/about', label: 'About' },
   { to: '/pricing', label: 'Pricing' },
+  { to: '/competitions', label: 'Competition' },
   { to: '/contact', label: 'Contact' },
 ]
 
@@ -77,6 +78,7 @@ export function ConceptHeader({ tone = 'light', overlay = false }: { tone?: Conc
             </NavLink>
           ))}
           <a href="/languages" className={cn('inline-flex min-h-11 items-center px-2 font-display text-sm font-bold', dark ? 'text-white' : 'text-navy-700')}>Languages</a>
+          <a href="/vote" className={cn('inline-flex min-h-11 items-center px-2 font-display text-sm font-bold', dark ? 'text-white' : 'text-navy-700')}>Vote for the next language</a>
           <a href="/guides" className={cn('inline-flex min-h-11 items-center px-2 font-display text-sm font-bold', dark ? 'text-white' : 'text-navy-700')}>Guides</a>
         </nav>
 
@@ -151,9 +153,10 @@ function AccountControl({ dark }: { dark: boolean }) {
     )
   }
 
+  const child = !!user?.child_restricted || user?.active_child_profile_id != null
   const name = user?.user.name ?? 'Account'
-  const roles = user?.user.roles ?? []
-  const quickLinks = [...new Map(roles.map((r) => ROLE_QUICK_LINKS[r]).filter(Boolean).map((l) => [l!.to, l!])).values()]
+  const roles = child ? ['student'] : user?.user.roles ?? []
+  const quickLinks = child ? [] : [...new Map(roles.map((r) => ROLE_QUICK_LINKS[r]).filter(Boolean).map((l) => [l!.to, l!])).values()]
 
   return (
     <div className="relative" ref={ref}>
@@ -180,16 +183,16 @@ function AccountControl({ dark }: { dark: boolean }) {
         >
           <div className="border-b border-border px-4 py-3">
             <p className="truncate text-sm font-semibold text-foreground">{name}</p>
-            <p className="truncate text-xs text-muted">{user?.user.email}</p>
+            {!child && <p className="truncate text-xs text-muted">{user?.user.email}</p>}
           </div>
           <Link
             role="menuitem"
-            to="/home"
+            to={child ? '/learn' : '/home'}
             onClick={() => setOpen(false)}
             className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-surface-muted"
           >
             <Icon name="home" className="size-[18px] text-muted" />
-            Go to dashboard
+            {child ? 'Continue learning' : 'Go to dashboard'}
           </Link>
           {quickLinks.map((link) => (
             <Link

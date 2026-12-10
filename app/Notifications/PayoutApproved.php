@@ -40,7 +40,7 @@ class PayoutApproved extends Notification implements SendsPush, SendsSms, Should
     {
         $amount = number_format($this->payout->amount_minor / 100, 2);
 
-        return "Mahadum.360: your payout of ₦{$amount} has been approved.";
+        return "Mahadum360: your payout of ₦{$amount} has been approved.";
     }
 
     /**

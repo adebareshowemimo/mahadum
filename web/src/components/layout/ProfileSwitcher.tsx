@@ -5,15 +5,20 @@ import { Avatar, Button, CodeInput, Icon, learnerAvatarPresetId } from '@/compon
 import { cn } from '@/lib/cn'
 import { ApiError, profileApi, type LearnerProfile } from '@/lib/api'
 import { useActiveProfile } from '@/lib/profile/ActiveProfile'
+import { useAuth } from '@/lib/auth/AuthProvider'
+import { SetPinModal } from '@/components/family/SetPinModal'
 
 const PIN_LENGTH = 4
 
-/** Topbar control to switch into a child learner profile (PIN-gated when set). */
-export function ProfileSwitcher() {
+/** Profile control; a parent PIN protects the return to adult mode. */
+export function ProfileSwitcher({ placement = 'topbar' }: { placement?: 'topbar' | 'sidebar' }) {
   const navigate = useNavigate()
+  const { refresh } = useAuth()
   const { learners, activeLearner, setActiveLearner } = useActiveProfile()
   const [open, setOpen] = useState(false)
-  const [pending, setPending] = useState<LearnerProfile | null>(null)
+  const [pendingSetup, setPendingSetup] = useState<LearnerProfile | null>(null)
+  const [switchError, setSwitchError] = useState<string | null>(null)
+  const [pendingExit, setPendingExit] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -27,11 +32,12 @@ export function ProfileSwitcher() {
 
   if (learners.length === 0) return null
 
-  async function enter(learner: LearnerProfile, pin?: string) {
-    await profileApi.switch(learner.id, pin, activeLearner?.id)
+  async function enter(learner: LearnerProfile) {
+    setSwitchError(null)
+    await profileApi.switch(learner.id)
     setActiveLearner(learner.id)
+    await refresh(true)
     setOpen(false)
-    setPending(null)
     navigate('/learn')
   }
 
@@ -40,25 +46,24 @@ export function ProfileSwitcher() {
       setOpen(false)
       return
     }
-    // A PIN is required for profiles the parent marked protected, and always
-    // when hopping from one already-active child profile to another sibling
-    // — otherwise an unprotected profile is a free door between kids sharing
-    // the device.
-    if (learner.is_child && (learner.pin_protected || activeLearner?.is_child)) setPending(learner)
-    else void enter(learner).catch(() => undefined)
+    if (learner.is_child && !learner.pin_protected) setPendingSetup(learner)
+    else void enter(learner).catch((err) => setSwitchError(err instanceof ApiError ? err.message : 'Could not open this profile.'))
   }
 
-  function exitToParent() {
+  async function exitToParent(pin: string) {
+    await profileApi.exit(pin)
     setActiveLearner(null)
+    await refresh(true)
     setOpen(false)
+    setPendingExit(false)
     navigate('/home')
   }
 
   return (
-    <div className="relative" ref={ref}>
+    <div className={cn('relative', placement === 'sidebar' && 'w-full')} ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-muted after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']"
+        className={cn('relative flex items-center gap-2 p-1 pr-2 hover:bg-surface-muted', placement === 'sidebar' ? 'w-full rounded-xl text-left' : 'rounded-full')}
         aria-haspopup="menu"
         aria-expanded={open}
         title="Switch profile"
@@ -70,7 +75,7 @@ export function ProfileSwitcher() {
             <Icon name="users" className="size-[18px]" />
           </span>
         )}
-        <span className="hidden max-w-[8rem] truncate text-sm font-medium text-foreground sm:inline">
+        <span className={cn('min-w-0 flex-1 truncate text-sm font-medium text-foreground', placement !== 'sidebar' && 'hidden max-w-[8rem] sm:inline')}>
           {activeLearner ? activeLearner.display_name : 'Profiles'}
         </span>
         <Icon name="chevron" className="size-4 text-muted" />
@@ -79,13 +84,14 @@ export function ProfileSwitcher() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-border bg-surface shadow-lg animate-step-in"
+          className={cn('absolute z-50 w-64 overflow-hidden rounded-xl border border-border bg-surface shadow-lg animate-step-in', placement === 'sidebar' ? 'bottom-full left-0 mb-2' : 'right-0 mt-2')}
         >
           <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-subtle">
             Learner profiles
           </p>
+          {switchError && <p className="px-4 pb-2 text-xs text-danger">{switchError}</p>}
           <ul className="max-h-72 overflow-y-auto pb-1">
-            {learners.map((learner) => {
+            {learners.filter((learner) => !activeLearner?.is_child || learner.id === activeLearner.id).map((learner) => {
               const active = learner.id === activeLearner?.id
               return (
                 <li key={learner.id}>
@@ -117,10 +123,10 @@ export function ProfileSwitcher() {
             })}
           </ul>
 
-          {activeLearner && (
+          {activeLearner?.is_child && (
             <button
               role="menuitem"
-              onClick={exitToParent}
+              onClick={() => setPendingExit(true)}
               className="flex min-h-11 w-full items-center gap-2.5 border-t border-border px-4 py-2.5 text-sm text-foreground hover:bg-surface-muted"
             >
               <Icon name="logout" className="size-[18px] text-muted" />
@@ -130,12 +136,18 @@ export function ProfileSwitcher() {
         </div>
       )}
 
-      {pending && (
-        <PinModal
-          learner={pending}
-          onCancel={() => setPending(null)}
-          onConfirm={(pin) => enter(pending, pin)}
+      {pendingSetup && (
+        <SetPinModal
+          open
+          learnerId={pendingSetup.id}
+          learnerName={pendingSetup.display_name}
+          hasPin={false}
+          onClose={() => setPendingSetup(null)}
+          onSaved={() => void enter(pendingSetup).catch((err) => setSwitchError(err instanceof ApiError ? err.message : 'Could not open this profile.'))}
         />
+      )}
+      {pendingExit && activeLearner && (
+        <PinModal learner={activeLearner} onCancel={() => setPendingExit(false)} onConfirm={exitToParent} />
       )}
     </div>
   )

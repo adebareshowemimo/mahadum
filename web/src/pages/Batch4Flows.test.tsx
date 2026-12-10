@@ -10,7 +10,7 @@ import { NotificationsPage } from './NotificationsPage'
 
 const auth = vi.hoisted(() => ({
   user: {
-    user: { id: 1, email: 'teacher@example.com', email_verified: true },
+    user: { id: 1, email: 'teacher@example.com', email_verified: true, account_type: 'teacher', roles: ['teacher'] },
     organizations: [],
     families: [],
   },
@@ -86,6 +86,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   auth.user.user.email = 'teacher@example.com'
   auth.user.user.email_verified = true
+  auth.user.user.account_type = 'teacher'
+  auth.user.user.roles = ['teacher']
   vi.mocked(batch4Api.goals).mockResolvedValue({
     challenges: [],
     pools: [
@@ -169,6 +171,14 @@ describe('Batch 4 flows', () => {
     expect(
       screen.getByText(/Sign in with the email address/),
     ).toBeInTheDocument()
+    expect(batch4Api.accept).not.toHaveBeenCalled()
+  })
+  it('blocks a Family account and explains that a separate Teacher account is needed', async () => {
+    auth.user.user.account_type = 'family'
+    auth.user.user.roles = ['parent']
+    setup(<TeacherInvitationPage />, `/teacher-invitations/${'a'.repeat(64)}`)
+    expect(await screen.findByText(/Create a separate Teacher account/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Accept teaching invitation' })).toBeDisabled()
     expect(batch4Api.accept).not.toHaveBeenCalled()
   })
   it('requires verification before the recipient can accept', async () => {

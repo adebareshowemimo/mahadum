@@ -16,10 +16,13 @@ Route::middleware(CanonicalPublicHost::class)->group(function () {
     Route::get('/robots.txt', [PublicContentController::class, 'robots']);
     Route::get('/llms.txt', [PublicContentController::class, 'llms']);
     Route::get('/languages', [PublicContentController::class, 'languages']);
+    Route::get('/learn-english', [PublicContentController::class, 'english']);
     Route::get('/learn-{language}', [PublicContentController::class, 'language'])->where('language', 'igbo|yoruba|hausa');
     Route::get('/guides', [PublicContentController::class, 'guides']);
+    Route::get('/faq', [PublicContentController::class, 'faq']);
     Route::get('/guides/{slug}', [PublicContentController::class, 'guide'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
     Route::get('/vote', [PublicContentController::class, 'vote']);
+    Route::get('/future-languages/{slug}', [PublicContentController::class, 'futureLanguage'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
 });
 
 // Serve the built React SPA for every route except the API, Sanctum, storage,

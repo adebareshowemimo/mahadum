@@ -17,6 +17,34 @@ class EmailTemplateHtmlTest extends TestCase
         $this->actingAsUser($this->userWithRole('super_admin'));
     }
 
+    public function test_core_email_previews_use_the_current_brand_in_subject_and_footer(): void
+    {
+        foreach (['welcome', 'wallet_funded', 'subscription_renewal_reminder'] as $key) {
+            $response = $this->getJson("/api/v1/admin/email-templates/{$key}/preview")->assertOk();
+            $this->assertStringContainsString('Mahadum360', (string) $response->json('data.subject'));
+            $this->assertStringContainsString('Mahadum360', (string) $response->json('data.html'));
+            $this->assertStringNotContainsString('Mahadum.360', (string) $response->json('data.subject'));
+            $this->assertStringNotContainsString('Mahadum.360', (string) $response->json('data.html'));
+        }
+    }
+
+    public function test_every_registered_email_template_has_a_clean_preview(): void
+    {
+        $listed = collect($this->getJson('/api/v1/admin/email-templates')->assertOk()->json('data'))
+            ->pluck('key')->all();
+
+        foreach (array_keys(config('email_templates')) as $key) {
+            $this->assertContains($key, $listed);
+        }
+
+        foreach ($listed as $key) {
+            $preview = $this->getJson("/api/v1/admin/email-templates/{$key}/preview")->assertOk()->json('data');
+            $content = $preview['subject'].' '.$preview['html'];
+            $this->assertStringNotContainsString('mahadum.360', strtolower($content), $key);
+            $this->assertStringNotContainsString('MAHADUM360', $content, $key);
+        }
+    }
+
     public function test_admin_can_save_and_preview_a_rich_html_override(): void
     {
         $this->putJson('/api/v1/admin/email-templates/welcome', [
@@ -39,7 +67,7 @@ class EmailTemplateHtmlTest extends TestCase
         $response = $this->getJson('/api/v1/admin/email-templates/welcome/preview')->assertOk();
         $html = (string) $response->json('data.html');
 
-        $this->assertStringContainsString('Welcome to MAHADUM.360', $html);
+        $this->assertStringContainsString('Welcome to Mahadum360', $html);
         $this->assertStringContainsString((string) config('brand.tagline'), $html);
         $this->assertStringContainsString('color:#123456', $html);
         $this->assertStringContainsString((string) config('brand.url'), $html);

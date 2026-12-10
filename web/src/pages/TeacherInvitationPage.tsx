@@ -24,6 +24,9 @@ export function TeacherInvitationPage() {
   })
   const matches =
     user?.user.email.toLowerCase() === query.data?.email.toLowerCase()
+  const familyAccount = user?.user.account_type === 'family'
+    || user?.user.roles?.includes('parent')
+    || (user?.families?.length ?? 0) > 0
   return (
     <AuthLayout
       title="Teaching invitation"
@@ -74,6 +77,10 @@ export function TeacherInvitationPage() {
                 <Alert variant="danger">
                   Sign in with the email address that received this invitation.
                 </Alert>
+              ) : familyAccount ? (
+                <Alert variant="danger">
+                  This is a Family account. Create a separate Teacher account with a different email address and ask the school to send a new invitation to that address.
+                </Alert>
               ) : !user?.user.email_verified ? (
                 <Alert>
                   Verify your email before accepting.{' '}
@@ -89,12 +96,9 @@ export function TeacherInvitationPage() {
                   , then return to this invitation.
                 </Alert>
               ) : null}
-              <p className="text-sm text-muted">
-                Accepting adds school teaching access to your account. Your
-                family remains available.
-              </p>
+              <p className="text-sm text-muted">Accepting adds school teaching access to this Teacher account.</p>
               <Button
-                disabled={!matches || !user?.user.email_verified}
+                disabled={!matches || !user?.user.email_verified || familyAccount}
                 loading={accept.isPending}
                 onClick={() => accept.mutate()}
               >

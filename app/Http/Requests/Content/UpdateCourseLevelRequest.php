@@ -15,7 +15,7 @@ class UpdateCourseLevelRequest extends FormRequest
     {
         return [
             'title' => ['sometimes', 'string', 'max:255'],
-            'position' => ['sometimes', 'integer', 'min:1'],
+            'position' => ['sometimes', 'integer', 'min:0'],
             'has_assessment' => ['boolean'],
             'is_free' => ['boolean'],
         ];

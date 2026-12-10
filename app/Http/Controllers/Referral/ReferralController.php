@@ -26,7 +26,7 @@ class ReferralController extends Controller
             'code' => $code->code,
             'status' => $code->status,
             'share_url' => rtrim(config('app.url'), '/').'/r/'.$code->code,
-            'share_text' => "Learn Yoruba, Igbo, Hausa & English on Mahadum.360 — join with my code {$code->code}.",
+            'share_text' => "Learn Yoruba, Igbo, Hausa & English on Mahadum360 — join with my code {$code->code}.",
         ]]);
     }
 

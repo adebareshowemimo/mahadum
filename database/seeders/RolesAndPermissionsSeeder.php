@@ -9,7 +9,7 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Mahadum.360 — roles & granular permissions.
+ * Mahadum360 — roles & granular permissions.
  *
  * Permissions are grouped by the *aspect of the platform* they govern (content,
  * billing, schools, finance/payouts, referrals, users, analytics, system).
@@ -229,6 +229,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'billing.invoices.manage',
                     'users.view', 'users.manage', 'roles.view', 'roles.assign',
                     'learning.progress.view',
+                    'content.courses.view',
                     'referrals.view',
                     'payouts.request', // request payout of the school's own referral commission balance
                     'competitions.enter', // enter the school play on the school's behalf

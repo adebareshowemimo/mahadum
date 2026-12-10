@@ -31,7 +31,7 @@ class CoursePracticeInvitationNotification extends Notification implements Shoul
         $lessonTitle = $this->invitation->lesson->title;
 
         $default = (new MailMessage)
-            ->subject("{$inviter} invited you to practice on Mahadum.360")
+            ->subject("{$inviter} invited you to practice on Mahadum360")
             ->greeting('Hello')
             ->line("{$inviter} invited you to practice “{$lessonTitle}” together.")
             ->line('For learner privacy, sign in with this email address to open it. The learner’s contact details are never shared.')

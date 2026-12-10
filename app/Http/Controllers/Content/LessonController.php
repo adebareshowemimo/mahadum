@@ -10,6 +10,7 @@ use App\Http\Resources\LessonResource;
 use App\Models\CourseLevel;
 use App\Models\Lesson;
 use App\Services\Content\LessonPublishService;
+use App\Support\ChildSafety;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -21,7 +22,11 @@ class LessonController extends Controller
     {
         $query = $level->lessons()->with('courseLevel')->orderBy('position');
 
-        if (! $request->user()->can('content.lessons.manage')) {
+        if (ChildSafety::restricted($request)) {
+            abort_unless($level->course->is_published, 404);
+        }
+
+        if (ChildSafety::restricted($request) || ! $request->user()->can('content.lessons.manage')) {
             $query->whereNotNull('published_at'); // learners see published only
         }
 
@@ -35,6 +40,7 @@ class LessonController extends Controller
 
         $lesson = $level->lessons()->create([
             'title' => $request->string('title'),
+            'kind' => 'lesson',
             'position' => $position,
             'est_minutes' => $request->input('est_minutes', 5),
             'is_locked_by_default' => $request->boolean('is_locked_by_default', true),
@@ -48,6 +54,8 @@ class LessonController extends Controller
         $lesson->load([
             'components' => fn ($q) => $q->orderBy('position'),
             'components.video.sourceAsset',
+            'components.video.captions',
+            'components.video.renditions',
             'components.quiz.questions.options',
             'components.quiz.questions.promptAudioAsset',
             'components.quiz.questions.promptImageAsset',

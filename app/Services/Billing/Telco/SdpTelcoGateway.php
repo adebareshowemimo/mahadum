@@ -47,7 +47,7 @@ class SdpTelcoGateway implements TelcoGateway
             ->post(rtrim($this->baseUrl, '/').'/otp', [
                 'msisdn' => $msisdn,
                 'operator' => $operator,
-                'message' => "Your Mahadum.360 verification code is {$code}.",
+                'message' => "Your Mahadum360 verification code is {$code}.",
             ]);
     }
 }

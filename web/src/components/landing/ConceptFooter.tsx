@@ -3,6 +3,7 @@ import { Logo } from '@/components/Logo'
 import { Icon } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { TAGLINE } from '@/lib/brand'
+import { websiteSiteCopy } from '@/lib/seo/copy'
 import { useAuth } from '@/lib/auth/AuthProvider'
 
 type ConceptTone = 'light' | 'blue' | 'navy'
@@ -24,7 +25,7 @@ export function ConceptFooter({ tone = 'light' }: { tone?: ConceptTone }) {
             <span className={cn('inline-flex rounded-lg p-2', dark && 'bg-white')}>
               <Logo className="h-16" />
             </span>
-            <p className={cn('mt-4 max-w-[34ch] text-sm font-semibold leading-relaxed', dark ? 'text-white/75' : 'text-navy-600')}>{TAGLINE}</p>
+            <p data-footer-tagline="true" className={cn('mt-4 max-w-[34ch] text-sm font-semibold leading-relaxed', dark ? 'text-white/75' : 'text-navy-600')}>{websiteSiteCopy('footer_tagline', TAGLINE)}</p>
           </div>
           <nav aria-label="Explore Mahadum">
             <h2 className={cn('font-display text-sm font-extrabold', dark ? 'text-[#ffb277]' : 'text-chore-700')}>Explore</h2>
@@ -35,6 +36,7 @@ export function ConceptFooter({ tone = 'light' }: { tone?: ConceptTone }) {
               <Link className="inline-flex min-h-11 items-center hover:underline" to="/about">About us</Link>
               <Link className="inline-flex min-h-11 items-center hover:underline" to="/pricing">Pricing</Link>
               <a className="inline-flex min-h-11 items-center hover:underline" href="/guides">Language guides</a>
+              <a className="inline-flex min-h-11 items-center hover:underline" href="/faq">FAQ</a>
               <a className="inline-flex min-h-11 items-center hover:underline" href="/vote">Vote for the next language</a>
               <Link className="inline-flex min-h-11 items-center hover:underline" to={accountLink.to}>
                 {accountLink.label}
@@ -68,7 +70,7 @@ export function ConceptFooter({ tone = 'light' }: { tone?: ConceptTone }) {
             © Mahadum360, RC 9601595. · {new Date().getFullYear()} · Lagos, Nigeria
           </p>
           <p className={cn('text-xs font-semibold', dark ? 'text-white/60' : 'text-navy-500')}>
-            <a href="/learn-yoruba" className="hover:underline">Yorùbá</a> · <a href="/learn-igbo" className="hover:underline">Igbo</a> · <a href="/learn-hausa" className="hover:underline">Hausa</a> · English
+            <a href="/learn-yoruba" className="hover:underline">Yorùbá</a> · <a href="/learn-igbo" className="hover:underline">Igbo</a> · <a href="/learn-hausa" className="hover:underline">Hausa</a> · <a href="/learn-english" className="hover:underline">English</a>
           </p>
           <button
             type="button"

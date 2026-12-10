@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { applyPublicMetadata } from './metadata'
 import { captureAttribution, signupAttribution } from './discovery'
-import { websiteCopy } from './copy'
+import { websiteCopy, websiteSiteCopy } from './copy'
 
 beforeEach(() => { document.head.innerHTML = ''; sessionStorage.clear() })
 
@@ -11,6 +11,11 @@ describe('public metadata and attribution', () => {
     data.textContent = JSON.stringify({ [window.location.pathname]: { heading: 'Approved headline', intro: 'Approved introduction' } }); document.head.append(data)
     expect(websiteCopy('heading', 'Old headline')).toBe('Approved headline')
     expect(websiteCopy('intro', 'Old introduction')).toBe('Approved introduction')
+  })
+  it('uses the server footer setting when React takes over the page', () => {
+    const data = document.createElement('script'); data.id = 'public-site-copy'; data.type = 'application/json'
+    data.textContent = JSON.stringify({ footer_tagline: 'Connecting Roots, Speaking Home' }); document.head.append(data)
+    expect(websiteSiteCopy('footer_tagline', 'Old footer')).toBe('Connecting Roots, Speaking Home')
   })
   it('updates metadata on public navigation and removes it on private routes', () => {
     applyPublicMetadata('/families')

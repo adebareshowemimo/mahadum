@@ -59,7 +59,7 @@ export function PracticeWithMeCard({ learnerId }: { learnerId: number }) {
         <div className="flex flex-col gap-3">
           <Input
             autoFocus
-            placeholder="Search by name or email…"
+            placeholder="Search approved practice partners…"
             value={query}
             onFocus={() => setFocused(true)}
             onChange={(e) => {
@@ -80,7 +80,7 @@ export function PracticeWithMeCard({ learnerId }: { learnerId: number }) {
                 </div>
               )}
               {!contacts.isLoading && results.length === 0 && (
-                <p className="py-2 text-sm text-muted">No one found in this learner’s family or school yet.</p>
+                <p className="py-2 text-sm text-muted">{query.trim() ? "This person isn't on your approved list. Only registered parents, guardians or teachers can be invited to practise." : 'Ask your grown-up to add practice partners.'}</p>
               )}
               {results.map((contact) => (
                 <button
@@ -93,7 +93,7 @@ export function PracticeWithMeCard({ learnerId }: { learnerId: number }) {
                   <Avatar name={contact.name} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-foreground">{contact.name}</span>
-                    <span className="block truncate text-xs text-muted">{contact.email}</span>
+                    {contact.email && <span className="block truncate text-xs text-muted">{contact.email}</span>}
                   </span>
                   <Badge variant={contact.relation === 'family' ? 'info' : 'neutral'}>{RELATION_LABEL[contact.relation]}</Badge>
                 </button>

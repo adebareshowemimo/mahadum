@@ -70,7 +70,7 @@ return [
             '{{amount}}' => 'Plan price, formatted (e.g. ₦2,500.00)',
         ],
         'default' => [
-            'subject' => 'Your Mahadum.360 subscription is active',
+            'subject' => 'Your Mahadum360 subscription is active',
             'greeting' => 'Thank you!',
             'body' => "Your {{plan_name}} plan is now active.\n\nAmount: ₦{{amount}}\n\nThis message is your receipt.",
             'action_text' => null,
@@ -104,7 +104,7 @@ return [
             '{{amount}}' => 'Plan price, formatted (e.g. ₦2,500.00)',
         ],
         'default' => [
-            'subject' => 'Your Mahadum.360 plan renews soon',
+            'subject' => 'Your Mahadum360 plan renews soon',
             'greeting' => 'Hi there,',
             'body' => "Your {{plan_name}} plan renews on {{renews_on}}.\n\nAmount: ₦{{amount}}\n\nMake sure your payment method is ready so your access continues uninterrupted.",
             'action_text' => null,
@@ -255,7 +255,7 @@ return [
             '{{url}}' => 'Invitation link',
         ],
         'default' => [
-            'subject' => '{{inviter}} invited you to practice on Mahadum.360',
+            'subject' => '{{inviter}} invited you to practice on Mahadum360',
             'greeting' => 'Hello',
             'body' => "{{inviter}} invited you to practice “{{lesson_title}}” together.\n\nFor learner privacy, sign in with this email address to open it. The learner’s contact details are never shared.\n\nThis invitation expires in 48 hours.",
             'action_text' => 'Practice together',

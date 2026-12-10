@@ -10,12 +10,14 @@ export function SetPinModal({
   learnerId,
   learnerName,
   hasPin,
+  onSaved,
 }: {
   open: boolean
   onClose: () => void
   learnerId: number
   learnerName: string
   hasPin: boolean
+  onSaved?: () => void
 }) {
   const setChildPin = useSetChildPin()
   const [pin, setPinValue] = useState('')
@@ -28,19 +30,9 @@ export function SetPinModal({
       await setChildPin.mutateAsync({ learnerId, pin })
       setPinValue('')
       onClose()
+      onSaved?.()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not save the PIN.')
-    }
-  }
-
-  async function remove() {
-    setError(null)
-    try {
-      await setChildPin.mutateAsync({ learnerId, pin: null })
-      setPinValue('')
-      onClose()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not remove the PIN.')
     }
   }
 
@@ -49,7 +41,7 @@ export function SetPinModal({
       open={open}
       onClose={onClose}
       title={hasPin ? `Change ${learnerName}'s PIN` : `Set a PIN for ${learnerName}`}
-      description="A unique 4-digit PIN protects this profile — no other family member can switch into it without it."
+      description="Keep this PIN private. It is required to return from child learning to the adult account."
     >
       <form
         className="flex flex-col items-center gap-4"
@@ -78,17 +70,6 @@ export function SetPinModal({
             Save PIN
           </Button>
         </div>
-        {hasPin && (
-          <Button
-            type="button"
-            variant="danger"
-            fullWidth
-            loading={setChildPin.isPending}
-            onClick={() => void remove()}
-          >
-            Remove PIN
-          </Button>
-        )}
       </form>
     </Modal>
   )

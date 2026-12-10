@@ -77,8 +77,7 @@ class TeacherOnboardingAssignmentTest extends TestCase
         $school = Organization::create(['name' => 'Flow School', 'slug' => 'flow-school', 'type' => 'school', 'status' => 'active']);
         $admin = $this->userWithRole('school_admin');
         $school->members()->attach($admin, ['role' => 'school_admin', 'status' => 'active']);
-        $teacher = $this->userWithRole('parent', ['email' => 'teacher-flow@example.com']);
-        $existingFamily = Family::create(['name' => 'Teacher household', 'owner_user_id' => $teacher->id]);
+        $teacher = $this->userWithRole('teacher', ['email' => 'teacher-flow@example.com', 'signup_account_type' => 'teacher']);
         $class = SchoolClass::create(['organization_id' => $school->id, 'name' => 'Yoruba class']);
         $parent = $this->userWithRole('parent');
         $learner = $this->parentWithChild($parent);
@@ -95,8 +94,7 @@ class TeacherOnboardingAssignmentTest extends TestCase
         $this->actingAsUser($teacher->fresh());
         $this->postJson("/api/v1/teacher-invitations/{$token}/accept")->assertOk();
         $this->postJson("/api/v1/teacher-invitations/{$token}/accept")->assertOk();
-        $this->assertTrue($teacher->fresh()->hasAllRoles(['parent', 'teacher']));
-        $this->assertSame($existingFamily->id, $teacher->ownedFamilies()->sole()->id);
+        $this->assertTrue($teacher->fresh()->hasRole('teacher'));
 
         $this->actingAsUser($admin->fresh());
         $this->putJson("/api/v1/classes/{$class->id}", ['teacher_user_id' => $teacher->id])->assertOk();

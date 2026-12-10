@@ -52,7 +52,7 @@ function isOrganizationAccount(type: SignupAccountType | null): boolean {
 }
 
 function postSignupPath(type: SignupAccountType | null): string {
-  if (type === 'individual') return '/learn'
+  if (type === 'individual') return '/learning-goal'
   if (type === 'family' || type === 'teacher') return '/home'
   return '/school'
 }
@@ -72,8 +72,11 @@ export function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const checkoutReturn = searchParams.get('return_to') ?? ''
+  const checkoutPath = /^\/future-languages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(checkoutReturn) ? checkoutReturn : ''
   const invitationToken = searchParams.get('class_invitation') ?? ''
   const teacherToken = searchParams.get('teacher_invitation') ?? ''
+  const schoolJoinToken = searchParams.get('school_join') ?? ''
   const referralCode = (searchParams.get('ref') ?? '').trim().toUpperCase()
   const [preferredLanguage, setPreferredLanguage] = useState(() => {
     const language = searchParams.get('lang') ?? ''
@@ -216,7 +219,8 @@ export function RegisterPage() {
         ...(!isGuardianFlow && dob ? { date_of_birth: dob } : {}),
       }
       await register(payload)
-      navigate(teacherToken ? `/teacher-invitations/${teacherToken}` : invitationToken ? '/learn' : postSignupPath(accountType), { replace: true })
+      if (checkoutPath && !schoolJoinToken && !teacherToken && !invitationToken) window.location.assign(checkoutPath)
+      else navigate(schoolJoinToken ? `/school-join/${schoolJoinToken}` : teacherToken ? `/teacher-invitations/${teacherToken}` : invitationToken ? '/learn' : postSignupPath(accountType), { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
         setFieldErrors(err.fieldErrors)
@@ -296,7 +300,7 @@ export function RegisterPage() {
                 This sets up the right workspace. You can invite other people after signup.
               </p>
               <div className="mt-4 flex flex-col gap-3">
-                {ACCOUNT_TYPES.map((option) => {
+                {ACCOUNT_TYPES.filter((option) => !schoolJoinToken || option.value === 'individual' || option.value === 'family').map((option) => {
                   const selected = accountType === option.value
                   return (
                     <label
@@ -548,7 +552,7 @@ export function RegisterPage() {
                 <option value="">Choose a language (optional)</option>
                 {(config?.language_vote_options ?? VOTE_OPTIONS).map((language) => <option key={language} value={language}>{language}</option>)}
               </select>
-              <span className="mt-1 block text-xs font-normal text-muted">One vote per account. <a href="/vote" className="underline">See progress toward 10,000 sign-ups.</a></span>
+              <span className="mt-1 block text-xs font-normal text-muted">One choice per account. It counts after a paid 1-month subscription. <a href="/vote" className="underline">See vote progress.</a></span>
             </label>
             {languageVote === 'Other' && <Input label="Language name" value={otherLanguage} onChange={(e) => setOtherLanguage(e.target.value)} maxLength={60} error={fieldErrors.other_language} required />}
             {fieldErrors.language_vote && <Alert variant="danger">{fieldErrors.language_vote}</Alert>}
@@ -612,7 +616,7 @@ export function RegisterPage() {
                   ...(isOrganizationAccount(accountType) ? { organization_name: values.organization_name.trim() } : {}),
                   ...(referralCode ? { referral_code: referralCode } : {}),
                 }}
-                onSuccess={() => navigate(teacherToken ? `/teacher-invitations/${teacherToken}` : postSignupPath(accountType), { replace: true })}
+                onSuccess={() => checkoutPath && !schoolJoinToken && !teacherToken ? window.location.assign(checkoutPath) : navigate(schoolJoinToken ? `/school-join/${schoolJoinToken}` : teacherToken ? `/teacher-invitations/${teacherToken}` : postSignupPath(accountType), { replace: true })}
                 onError={(msg) => setFormError(msg)}
               />
             )}

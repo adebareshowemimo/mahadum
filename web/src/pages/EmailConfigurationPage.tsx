@@ -16,7 +16,7 @@ const initialForm: EmailConfigurationInput = {
   username: '',
   password: '',
   from_address: '',
-  from_name: 'MAHADUM.360',
+  from_name: 'Mahadum360',
 }
 
 export function EmailConfigurationPage() {

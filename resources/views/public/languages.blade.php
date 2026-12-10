@@ -8,13 +8,15 @@ $cards = [
  'yoruba' => ['name'=>'Yorùbá', 'endonym'=>'Èdè Yorùbá', 'greeting'=>'Ẹ káàrọ̀', 'meaning'=>'Good morning', 'description'=>'Bring everyday words into family conversations, from morning greetings to stories shared across generations.', 'alt'=>'Illustration of a grandmother and granddaughter practising a language lesson on a tablet', 'topics'=>'Greetings · Family · Everyday life'],
  'igbo' => ['name'=>'Igbo', 'endonym'=>'Asụsụ Igbo', 'greeting'=>'Ụtụtụ ọma', 'meaning'=>'Good morning', 'description'=>'Make a little more room for connection. Build confidence with introductions, useful phrases and familiar voices.', 'alt'=>'Illustration of an Igbo father and son using a language-learning app on a tablet', 'topics'=>'Introductions · Stories · Connection'],
  'hausa' => ['name'=>'Hausa', 'endonym'=>'Harshen Hausa', 'greeting'=>'Ina kwana', 'meaning'=>'Good morning', 'description'=>'Start with a warm greeting and keep the conversation growing, one practical word and short lesson at a time.', 'alt'=>'Illustration of a Hausa mother and daughter practising an audio quiz on a tablet', 'topics'=>'Greetings · Everyday words · Conversation'],
- 'english' => ['name'=>'English', 'endonym'=>'English', 'greeting'=>'Good morning', 'meaning'=>'Every conversation starts somewhere', 'description'=>'Find your voice for school, home and the wider world. Practise the words that turn learning into everyday confidence.', 'alt'=>'Illustration of a Nigerian teacher and two children using a tablet for a language lesson', 'topics'=>'Speaking · Reading · Everyday confidence'],
 ];
+if ($englishAvailable) {
+ $cards['english'] = ['name'=>'English', 'endonym'=>'English', 'greeting'=>'Good morning', 'meaning'=>'Every conversation starts somewhere', 'description'=>'Find your voice for school, home and the wider world. Practise the words that turn learning into everyday confidence.', 'alt'=>'Illustration of a Nigerian teacher and two children using a tablet for a language lesson', 'topics'=>'Speaking · Reading · Everyday confidence'];
+}
 @endphp
 <div class="language-page">
 <section class="language-hero" aria-labelledby="language-title"><div class="language-wrap language-hero-inner">
- <div class="language-hero-copy"><p class="language-eyebrow">FOUR LANGUAGES. COUNTLESS CONNECTIONS.</p><h1 id="language-title">A new language.<br>A little closer <span>to your world.</span></h1><p class="language-hero-intro">Learn the language. Live the culture. Connect the generations.</p><p class="language-hero-body">Discover Yorùbá, Igbo, Hausa and English through short lessons, native voices and stories you can bring into everyday life.</p><a class="language-button language-button-accent" href="#choose-language">Find your language <span aria-hidden="true">↗</span></a><p class="language-hero-note">For families, individual learners and schools</p></div>
- <div class="language-hero-art" aria-hidden="true"><img src="/images/languages/yoruba-natural.webp" width="960" height="640" alt="" fetchpriority="high"><div class="language-hello"><span>ONE SMALL GREETING.</span><strong>So many ways to connect.</strong><div><span>Ẹ káàrọ̀</span><span>Ụtụtụ ọma</span><span>Ina kwana</span><span>Good morning</span></div></div></div>
+ <div class="language-hero-copy"><p class="language-eyebrow">{{ $englishAvailable ? 'FOUR' : 'THREE' }} LANGUAGES. COUNTLESS CONNECTIONS.</p><h1 id="language-title">@if($siteDocument?->heading){{ $siteDocument->heading }}@else A new language.<br>A little closer <span>to your world.</span>@endif</h1><p class="language-hero-intro">{{ $siteDocument?->intro ?: 'Connecting Roots, Speaking Home' }}</p><p class="language-hero-body">Discover Yorùbá, Igbo, Hausa{{ $englishAvailable ? ' and English' : '' }} through short lessons, native voices and stories you can bring into everyday life.</p><a class="language-button language-button-accent" href="#choose-language">Find your language <span aria-hidden="true">↗</span></a><p class="language-hero-note">For families, individual learners and schools</p></div>
+ <div class="language-hero-art" aria-hidden="true"><img src="/images/languages/yoruba-natural.webp" width="960" height="640" alt="" fetchpriority="high"><div class="language-hello"><span>ONE SMALL GREETING.</span><strong>So many ways to connect.</strong><div><span>Ẹ káàrọ̀</span><span>Ụtụtụ ọma</span><span>Ina kwana</span>@if($englishAvailable)<span>Good morning</span>@endif</div></div></div>
 </div></section>
 <section class="language-vote" aria-labelledby="language-vote-title">
  <div class="language-wrap language-vote-inner">
@@ -23,11 +25,11 @@ $cards = [
    <h2 id="language-vote-title">Your language<br>could be <span>next.</span></h2>
    <p>Don’t see your language yet? Help decide what comes to Mahadum360 next. Vote for the language you want to learn and bring your community with you.</p>
    <a class="language-button language-vote-button" href="/vote">Vote for the next language <span aria-hidden="true">↗</span></a>
-   <p class="language-vote-note">One account. One vote. Verify your email to make it count.</p>
+   <p class="language-vote-note">One account. One vote. A confirmed one-month subscription makes it count.</p>
   </div>
   <div class="language-vote-community">
    <span class="language-vote-label">A SHARED GOAL. A NEW CONNECTION.</span>
-   <div class="language-vote-goal"><strong>{{ number_format(config('language-votes.target')) }}</strong><span>verified votes for a language<br>to get work started</span></div>
+   <div class="language-vote-goal"><strong>{{ number_format(config('language-votes.target')) }}</strong><span>valid paid votes for a language<br>to get work started</span></div>
    <div class="language-vote-options" aria-label="Some of the languages you can vote for">
     @foreach(array_slice(config('language-votes.languages'), 0, 6) as $candidate)
     <span>{{ $candidate }}</span>
@@ -44,7 +46,7 @@ $cards = [
  @foreach($cards as $code => $card)
  <article class="language-card language-card-{{ $code }}" aria-labelledby="language-{{ $code }}">
   <div class="language-card-image"><img src="/images/languages/{{ $code }}-natural.webp" width="960" height="640" alt="{{ $card['alt'] }}" loading="lazy" decoding="async"><span class="language-free">Start free · Level 0</span></div>
-  <div class="language-card-content"><div class="language-card-heading"><h3 id="language-{{ $code }}">Learn {{ $card['name'] }}</h3><span>{{ $card['endonym'] }}</span></div><div class="language-greeting"><strong lang="{{ ['yoruba'=>'yo','igbo'=>'ig','hausa'=>'ha','english'=>'en'][$code] }}">{{ $card['greeting'] }}</strong><span>{{ $card['meaning'] }}</span></div><p class="language-card-description">{{ $card['description'] }}</p><p class="language-topics">{{ $card['topics'] }}</p><a class="language-card-link" href="{{ $code === 'english' ? '/register?lang=english' : '/learn-'.$code }}">{{ $code === 'english' ? 'Start English free' : 'Explore '.$card['name'] }} <span aria-hidden="true">↗</span></a></div>
+  <div class="language-card-content"><div class="language-card-heading"><h3 id="language-{{ $code }}">Learn {{ $card['name'] }}</h3><span>{{ $card['endonym'] }}</span></div><div class="language-greeting"><strong lang="{{ ['yoruba'=>'yo','igbo'=>'ig','hausa'=>'ha','english'=>'en'][$code] }}">{{ $card['greeting'] }}</strong><span>{{ $card['meaning'] }}</span></div><p class="language-card-description">{{ $card['description'] }}</p><p class="language-topics">{{ $card['topics'] }}</p><a class="language-card-link" href="/learn-{{ $code }}">{{ $code === 'english' ? 'Start English free' : 'Explore '.$card['name'] }} <span aria-hidden="true">↗</span></a></div>
  </article>
  @endforeach
  </div>

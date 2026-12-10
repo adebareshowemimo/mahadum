@@ -30,7 +30,7 @@ class TonePracticeInvitationNotification extends Notification implements ShouldQ
         $lessonTitle = $this->invitation->component->lesson->title;
 
         return (new MailMessage)
-            ->subject('A Mahadum.360 tone-practice invitation')
+            ->subject('A Mahadum360 tone-practice invitation')
             ->greeting('Hello')
             ->line("{$inviter} invited you to practice the words and tones from “{$lessonTitle}” together.")
             ->line('For learner privacy, sign in with this email address to open it. The learner’s contact details are never shared.')

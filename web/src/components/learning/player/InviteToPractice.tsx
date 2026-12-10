@@ -5,7 +5,7 @@ import type { PlayerService, SpeakingSlide, VideoSlide } from './types'
 
 export function InviteToPractice({ slide, service }: { slide: SpeakingSlide | VideoSlide; service: PlayerService }) {
   const [open, setOpen] = useState(false)
-  const [email, setEmail] = useState('')
+  const [recipientId, setRecipientId] = useState<number | null>(null)
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -27,7 +27,8 @@ export function InviteToPractice({ slide, service }: { slide: SpeakingSlide | Vi
     setBusy(true)
     setError(null)
     try {
-      await service.inviteTonePractice(slide, email.trim())
+      if (recipientId === null) return
+      await service.inviteTonePractice(slide, recipientId)
       setSent(true)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not send the invitation. Please try again.')
@@ -46,16 +47,16 @@ export function InviteToPractice({ slide, service }: { slide: SpeakingSlide | Vi
         <form onSubmit={invite} className="flex flex-col gap-3">
           <p className="text-sm text-foreground">Invitation message: “Please join me to practice {slide.lessonTitle ? `“${slide.lessonTitle}”` : 'this language lesson'}. Watch the linked video, then let’s repeat the words and match their tones together.”</p>
           <label className="text-sm text-foreground">Practice partner
-            <select required value={email} disabled={busy || loading} onChange={(event) => setEmail(event.target.value)}
+            <select required value={recipientId ?? ''} disabled={busy || loading} onChange={(event) => setRecipientId(event.target.value ? Number(event.target.value) : null)}
               className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-foreground">
               <option value="">{loading ? 'Loading contacts…' : 'Choose someone from your family or school'}</option>
-              {contacts.map((contact) => <option key={contact.id} value={contact.email}>{contact.name} · {contact.email}</option>)}
+              {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}{contact.email ? ` · ${contact.email}` : ''}</option>)}
             </select>
           </label>
-          <p className="text-xs text-muted">The recipient must sign in with their registered email. Both invitation flows use the same family and school contacts.</p>
+          <p className="text-xs text-muted">Your approved practice partner will receive a private invitation.</p>
           {!loading && contacts.length === 0 && !error && <p className="text-sm text-muted">No eligible adults are linked yet. Ask your parent or school administrator to review this learner’s family and school links.</p>}
           {error && <Alert variant="danger">{error}</Alert>}
-          <Button3D type="submit" variant="neutral" disabled={busy || !email.trim()}>{busy ? 'Sending…' : 'Send invitation'}</Button3D>
+          <Button3D type="submit" variant="neutral" disabled={busy || recipientId === null}>{busy ? 'Sending…' : 'Send invitation'}</Button3D>
         </form>
       )}
     </section>

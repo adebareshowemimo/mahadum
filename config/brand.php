@@ -8,7 +8,7 @@
  */
 
 return [
-    'name' => env('BRAND_NAME', 'MAHADUM.360'),
+    'name' => env('BRAND_NAME', 'Mahadum360'),
 
     // Locked tagline (2026-06-27).
     'tagline' => env('BRAND_TAGLINE', 'Learn the language. Live the culture. Connect the generations.'),

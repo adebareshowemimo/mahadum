@@ -38,6 +38,8 @@ class LevelFreeAccessTest extends TestCase
         $other = $course->levels()->create(['title' => 'Other', 'position' => 1]);
         $this->actingAsUser($this->userWithRole('content_owner'));
         $this->postJson("/api/v1/courses/{$course->id}/levels/reorder", ['order' => [$other->id, $level->id]])->assertOk();
+        $this->assertSame(0, $other->fresh()->position);
+        $this->assertSame(1, $level->fresh()->position);
         $this->assertTrue($level->fresh()->is_free);
         $parent = $this->actingAsUser($this->userWithRole('parent'));
         $learner = $this->parentWithChild($parent);
@@ -50,6 +52,17 @@ class LevelFreeAccessTest extends TestCase
         $this->getJson($play)->assertForbidden();
         $this->actingAsUser($this->userWithRole('content_owner'));
         $this->patchJson("/api/v1/lessons/{$lesson->id}", ['is_free_preview' => true])->assertUnprocessable();
+    }
+
+    public function test_manager_can_create_a_level_at_position_zero(): void
+    {
+        $this->seedRbac();
+        $course = $this->publishedLesson()->courseLevel->course;
+        $this->actingAsUser($this->userWithRole('content_owner'));
+
+        $this->postJson("/api/v1/courses/{$course->id}/levels", [
+            'title' => 'Level 0', 'position' => 0, 'is_free' => true,
+        ])->assertCreated()->assertJsonPath('data.position', 0);
     }
 
     public function test_migration_preserves_introductory_levels_without_unlocking_ordinary_levels(): void
