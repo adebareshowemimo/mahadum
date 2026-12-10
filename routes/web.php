@@ -22,6 +22,7 @@ Route::middleware(CanonicalPublicHost::class)->group(function () {
     Route::get('/faq', [PublicContentController::class, 'faq']);
     Route::get('/guides/{slug}', [PublicContentController::class, 'guide'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
     Route::get('/vote', [PublicContentController::class, 'vote']);
+    Route::get('/future-languages/{slug}', [PublicContentController::class, 'futureLanguage'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
 });
 
 // Serve the built React SPA for every route except the API, Sanctum, storage,

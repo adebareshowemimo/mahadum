@@ -4,6 +4,7 @@ namespace App\Services\Billing;
 
 use App\Jobs\ProcessDataBundlePurchase;
 use App\Models\DataBundlePurchase;
+use App\Models\FutureLanguagePurchase;
 use App\Models\Family;
 use App\Models\Invoice;
 use App\Models\Plan;
@@ -34,7 +35,7 @@ use Illuminate\Support\Facades\Notification;
  */
 class PaymentService
 {
-    public function __construct(private WalletService $wallets, private ReferralService $referrals, private AuditLogger $audit, private StoryPaymentService $stories, private SubscriptionEligibility $eligibility) {}
+    public function __construct(private WalletService $wallets, private ReferralService $referrals, private AuditLogger $audit, private StoryPaymentService $stories, private SubscriptionEligibility $eligibility, private FutureLanguagePaymentService $futureLanguages) {}
 
     /**
      * @return string outcome: duplicate|ignored|funded|subscription_active|unmatched
@@ -98,6 +99,11 @@ class PaymentService
                 ? 'story_purchased' : 'ignored';
         }
 
+        if ($future = $this->findFutureLanguagePurchase($reference)) {
+            return $this->futureLanguages->settle($future, $source, $amountMinor, $raw)
+                ? 'future_language_paid' : 'ignored';
+        }
+
         if ($funding = $this->findFunding($reference)) {
             $currency = $source === 'monnify'
                 ? ($raw['eventData']['currencyCode'] ?? $raw['eventData']['currency'] ?? $raw['responseBody']['currencyCode'] ?? $raw['responseBody']['currency'] ?? null)
@@ -159,6 +165,10 @@ class PaymentService
 
         if ($storyPurchase = $this->findStoryPurchase($reference)) {
             return $this->stories->refund($storyPurchase, $source, $amountMinor) ? 'reversed' : 'ignored';
+        }
+
+        if ($future = $this->findFutureLanguagePurchase($reference)) {
+            return $this->futureLanguages->refund($future, $source, $amountMinor) ? 'reversed' : 'ignored';
         }
 
         if ($funding = $this->findFunding($reference)) {
@@ -246,6 +256,11 @@ class PaymentService
     private function findStoryPurchase(string $reference): ?StoryPurchase
     {
         return StoryPurchase::where('reference', $reference)->orWhere('gateway_txn_ref', $reference)->first();
+    }
+
+    private function findFutureLanguagePurchase(string $reference): ?FutureLanguagePurchase
+    {
+        return FutureLanguagePurchase::where('reference', $reference)->orWhere('gateway_txn_ref', $reference)->first();
     }
 
     /**

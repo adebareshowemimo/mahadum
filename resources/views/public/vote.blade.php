@@ -46,6 +46,7 @@
                     <div class="vote-count">{{ number_format($count) }} of {{ number_format($target) }} votes</div>
                     <progress value="{{ min($target, $count) }}" max="{{ $target }}" aria-label="{{ $language }} valid votes"></progress>
                     <button type="button" class="vote-button" data-vote="{{ $language }}" aria-pressed="false">Choose {{ $language }} <span aria-hidden="true">↗</span></button>
+                    <a href="/future-languages/{{ \Illuminate\Support\Str::slug($language) }}">Subscribe to {{ $language }} for ₦5,000 →</a>
                 </article>
                 @endforeach
             </div>

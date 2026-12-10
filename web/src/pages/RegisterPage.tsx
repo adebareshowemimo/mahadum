@@ -72,6 +72,8 @@ export function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const checkoutReturn = searchParams.get('return_to') ?? ''
+  const checkoutPath = /^\/future-languages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(checkoutReturn) ? checkoutReturn : ''
   const invitationToken = searchParams.get('class_invitation') ?? ''
   const teacherToken = searchParams.get('teacher_invitation') ?? ''
   const schoolJoinToken = searchParams.get('school_join') ?? ''
@@ -217,7 +219,8 @@ export function RegisterPage() {
         ...(!isGuardianFlow && dob ? { date_of_birth: dob } : {}),
       }
       await register(payload)
-      navigate(schoolJoinToken ? `/school-join/${schoolJoinToken}` : teacherToken ? `/teacher-invitations/${teacherToken}` : invitationToken ? '/learn' : postSignupPath(accountType), { replace: true })
+      if (checkoutPath && !schoolJoinToken && !teacherToken && !invitationToken) window.location.assign(checkoutPath)
+      else navigate(schoolJoinToken ? `/school-join/${schoolJoinToken}` : teacherToken ? `/teacher-invitations/${teacherToken}` : invitationToken ? '/learn' : postSignupPath(accountType), { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
         setFieldErrors(err.fieldErrors)
@@ -613,7 +616,7 @@ export function RegisterPage() {
                   ...(isOrganizationAccount(accountType) ? { organization_name: values.organization_name.trim() } : {}),
                   ...(referralCode ? { referral_code: referralCode } : {}),
                 }}
-                onSuccess={() => navigate(schoolJoinToken ? `/school-join/${schoolJoinToken}` : teacherToken ? `/teacher-invitations/${teacherToken}` : postSignupPath(accountType), { replace: true })}
+                onSuccess={() => checkoutPath && !schoolJoinToken && !teacherToken ? window.location.assign(checkoutPath) : navigate(schoolJoinToken ? `/school-join/${schoolJoinToken}` : teacherToken ? `/teacher-invitations/${teacherToken}` : postSignupPath(accountType), { replace: true })}
                 onError={(msg) => setFormError(msg)}
               />
             )}

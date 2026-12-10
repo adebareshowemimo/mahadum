@@ -49,6 +49,7 @@ use App\Http\Controllers\Billing\DataBundleController;
 use App\Http\Controllers\Billing\InvoiceController;
 use App\Http\Controllers\Billing\PlanController;
 use App\Http\Controllers\Billing\StoryPurchaseController;
+use App\Http\Controllers\Billing\FutureLanguagePurchaseController;
 use App\Http\Controllers\Billing\SubscriptionController;
 use App\Http\Controllers\Billing\TelcoController;
 use App\Http\Controllers\Competition\CompetitionController;
@@ -187,6 +188,9 @@ Route::prefix('v1')->group(function () {
 
     /* ------------------------------------------------------------- protected */
     Route::middleware(['auth:sanctum', RequireVerifiedEmail::class, 'identify.tenant', 'min.app.version', RestrictChildProfile::class])->group(function () {
+        Route::post('future-languages/{slug}/checkout', [FutureLanguagePurchaseController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('future-language-purchases/{purchase}', [FutureLanguagePurchaseController::class, 'show']);
+        Route::post('future-language-purchases/{purchase}/confirm', [FutureLanguagePurchaseController::class, 'confirm'])->middleware('throttle:10,1');
         Route::post('language-votes', [LanguageVoteController::class, 'store'])->middleware('throttle:10,1');
         Route::post('me/learner-profile', [MeController::class, 'ensureLearnerProfile']);
         Route::post('me/devices', [DeviceController::class, 'store']);
@@ -219,6 +223,8 @@ Route::prefix('v1')->group(function () {
         Route::put('website/documents/{document}', [WebsiteEditorController::class, 'update']);
         Route::get('website/reports', [WebsiteEditorController::class, 'reports']);
         Route::get('website/votes.csv', [WebsiteEditorController::class, 'votesCsv']);
+        Route::get('website/future-language-purchases', [WebsiteEditorController::class, 'futureLanguagePurchases']);
+        Route::get('website/future-language-purchases.csv', [WebsiteEditorController::class, 'futureLanguagePurchasesCsv']);
         Route::get('courses', [CourseController::class, 'index']);
         Route::get('library-lessons', [LibraryLessonController::class, 'index']);
         Route::get('library-sets', [LibraryCollectionController::class, 'index']);

@@ -14,7 +14,8 @@ class LanguageVoteEligibility
     {
         return DB::table('language_votes as votes')
             ->join('users as voters', 'voters.id', '=', 'votes.user_id')
-            ->whereExists(function (Builder $query) {
+            ->where(function (Builder $eligible) {
+                $eligible->whereExists(function (Builder $query) {
                 $query->selectRaw('1')->from('subscriptions as subscriptions')
                     ->join('plans as plans', 'plans.id', '=', 'subscriptions.plan_id')
                     ->where('plans.interval', 'month')
@@ -44,6 +45,14 @@ class LanguageVoteEligibility
                                 ->whereRaw('(SELECT COALESCE(SUM(attempts.amount_minor), 0) FROM telco_subscriptions AS telco JOIN telco_billing_attempts AS attempts ON attempts.telco_subscription_id = telco.id WHERE telco.subscription_id = subscriptions.id AND attempts.result = ?) >= plans.price_minor', ['success']);
                         });
                     });
+                })->orWhereExists(fn (Builder $future) => $future->selectRaw('1')
+                    ->from('future_language_purchases as future')
+                    ->whereColumn('future.user_id', 'voters.id')
+                    ->whereColumn('future.language', 'votes.language')
+                    ->where('future.status', 'paid')
+                    ->whereNotNull('future.paid_at')
+                    ->where('future.amount_minor', 500_000)
+                    ->where('future.currency', 'NGN'));
             });
     }
 

@@ -130,4 +130,38 @@ class WebsiteEditorController extends Controller
             fclose($handle);
         }, 'language-votes.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
+
+    private function futureLanguageRows(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('future_language_purchases as purchases')
+            ->join('users', 'users.id', '=', 'purchases.user_id')
+            ->select('purchases.id', 'purchases.language', 'purchases.status', 'purchases.amount_minor',
+                'purchases.currency', 'purchases.paid_at', 'purchases.access_starts_at', 'purchases.access_ends_at',
+                'users.id as user_id', 'users.first_name', 'users.last_name', 'users.email')
+            ->orderByDesc('purchases.id');
+    }
+
+    public function futureLanguagePurchases(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->hasRole('super_admin'), 403);
+
+        return response()->json(['data' => $this->futureLanguageRows()->paginate(50)]);
+    }
+
+    public function futureLanguagePurchasesCsv(Request $request): StreamedResponse
+    {
+        abort_unless($request->user()?->hasRole('super_admin'), 403);
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Purchase ID', 'Account ID', 'Name', 'Email', 'Language', 'Status', 'Amount NGN', 'Paid at', 'Starts at', 'Ends at'], escape: '');
+            foreach ($this->futureLanguageRows()->cursor() as $row) {
+                $values = [$row->id, $row->user_id, trim($row->first_name.' '.$row->last_name), $row->email,
+                    $row->language, $row->status, $row->amount_minor / 100, $row->paid_at,
+                    $row->access_starts_at, $row->access_ends_at];
+                fputcsv($handle, array_map(fn ($value) => is_string($value) && preg_match('/^[=+@\-\t\r]/', $value) ? "'".$value : $value, $values), escape: '');
+            }
+            fclose($handle);
+        }, 'future-language-purchases.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
 }

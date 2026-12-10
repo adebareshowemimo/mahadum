@@ -15,6 +15,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const invitationToken = new URLSearchParams(location.search).get('class_invitation') ?? ''
+  const checkoutReturn = new URLSearchParams(location.search).get('return_to') ?? ''
   const invitation = useQuery({
     queryKey: ['class-invitation', invitationToken],
     queryFn: () => classInvitationApi.show(invitationToken),
@@ -22,7 +23,7 @@ export function LoginPage() {
     retry: false,
   })
   const returnLocation = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from
-  const from = returnLocation?.pathname?.startsWith('/') && !returnLocation.pathname.startsWith('//')
+  const from = /^\/future-languages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(checkoutReturn) ? checkoutReturn : returnLocation?.pathname?.startsWith('/') && !returnLocation.pathname.startsWith('//')
     && !['/login', '/register'].includes(returnLocation.pathname)
     ? `${returnLocation.pathname}${returnLocation.search ?? ''}${returnLocation.hash ?? ''}` : '/home'
 
@@ -47,7 +48,8 @@ export function LoginPage() {
     setFieldErrors({})
     try {
       await login({ ...values, ...(invitationToken ? { class_invitation_token: invitationToken } : {}) })
-      navigate(invitationToken ? '/learn' : from, { replace: true })
+      if (!invitationToken && from.startsWith('/future-languages/')) window.location.assign(from)
+      else navigate(invitationToken ? '/learn' : from, { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
         setFieldErrors(err.fieldErrors)
@@ -117,7 +119,7 @@ export function LoginPage() {
           Sign in
         </Button>
 
-        {!invitationToken && config?.feature_flags.show_google_login === true && <><OrDivider /><GoogleButton onSuccess={() => navigate(from, { replace: true })} onError={(msg) => setFormError(msg)} /></>}
+        {!invitationToken && config?.feature_flags.show_google_login === true && <><OrDivider /><GoogleButton onSuccess={() => from.startsWith('/future-languages/') ? window.location.assign(from) : navigate(from, { replace: true })} onError={(msg) => setFormError(msg)} /></>}
       </form>
     </AuthLayout>
   )

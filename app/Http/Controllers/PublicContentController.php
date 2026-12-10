@@ -10,6 +10,7 @@ use App\Models\PublicDocument;
 use App\Services\PublicSeo;
 use App\Services\LanguageVoteEligibility;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class PublicContentController extends Controller
@@ -118,6 +119,18 @@ class PublicContentController extends Controller
             ->groupBy('votes.language')->pluck('total', 'votes.language');
 
         return $this->page('/vote', 'public.vote', ['languages' => config('language-votes.languages'), 'counts' => $counts, 'target' => config('language-votes.target')]);
+    }
+
+    public function futureLanguage(string $slug): Response
+    {
+        $language = collect(config('language-votes.languages'))
+            ->first(fn (string $name) => $name !== 'Other' && Str::slug($name) === $slug);
+        abort_unless($language, 404);
+
+        return $this->page('/future-languages/'.$slug, 'public.future-language',
+            ['language' => $language, 'slug' => $slug], [],
+            ['title' => $language.' future language subscription | Mahadum360',
+                'description' => 'A one-month ₦5,000 subscription for '.$language.'. The month starts immediately after payment, even while lessons are unavailable.']);
     }
 
     public function sitemap(): Response

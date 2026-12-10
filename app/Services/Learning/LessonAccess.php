@@ -3,6 +3,7 @@
 namespace App\Services\Learning;
 
 use App\Models\LearnerProfile;
+use App\Models\FutureLanguagePurchase;
 use App\Models\Lesson;
 use App\Models\Organization;
 use App\Models\Subscription;
@@ -67,6 +68,15 @@ class LessonAccess
             'telco' => (bool) $lesson->courseLevel->is_free || (int) $lesson->courseLevel->position === 1,
             default => (bool) $lesson->courseLevel->is_free,
         };
+        if (! $allowed) {
+            $language = $lesson->courseLevel->course->language;
+            $learner->loadMissing('family');
+            $owners = array_filter([$learner->user_id, $learner->family?->owner_user_id]);
+            $allowed = $language->is_active && FutureLanguagePurchase::query()
+                ->whereIn('user_id', $owners)->where('language', $language->name)
+                ->where('status', 'paid')->where('access_starts_at', '<=', now())
+                ->where('access_ends_at', '>', now())->exists();
+        }
 
         return ['allowed' => $allowed, 'reason' => $allowed ? null : ($tier === 'telco'
             ? 'Your airtime subscription includes free levels and Level 1. Choose a card or bank plan to unlock other levels.'
