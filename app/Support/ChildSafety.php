@@ -17,9 +17,15 @@ class ChildSafety
             return false;
         }
 
-        $birthDate = $user->date_of_birth ?? $user->learnerProfile?->date_of_birth;
-        if ($birthDate !== null) {
-            return $birthDate->age < (int) config('compliance.minor_age', 18);
+        $birthDates = array_filter([$user->date_of_birth, $user->learnerProfile?->date_of_birth]);
+        if ($birthDates !== []) {
+            foreach ($birthDates as $birthDate) {
+                if ($birthDate->age < (int) config('compliance.minor_age', 18)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // A direct learner without a recorded birth date has no verified adult status.

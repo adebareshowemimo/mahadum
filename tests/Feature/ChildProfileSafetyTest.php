@@ -142,6 +142,17 @@ class ChildProfileSafetyTest extends TestCase
         $this->getJson('/api/v1/referrals/activations')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
     }
 
+    public function test_conflicting_birth_dates_keep_the_younger_learner_restricted(): void
+    {
+        $this->seedRbac();
+        $student = $this->userWithRole('student', ['date_of_birth' => now()->subYears(25)->toDateString()]);
+        LearnerProfile::create(['user_id' => $student->id, 'display_name' => 'Learner', 'date_of_birth' => now()->subYears(12)->toDateString()]);
+        $this->withToken($student->createToken('conflicting-age-safety-test')->plainTextToken);
+
+        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.child_restricted', true);
+        $this->getJson('/api/v1/wallet')->assertForbidden()->assertJsonPath('error.code', 'parent_only');
+    }
+
     public function test_verified_adult_direct_learner_keeps_own_billing_access(): void
     {
         $this->seedRbac();
